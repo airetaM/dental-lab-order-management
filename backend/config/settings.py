@@ -28,6 +28,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "rest_framework",
     "corsheaders",
+    "auftraege",
 ]
 
 MIDDLEWARE = [
@@ -102,4 +103,11 @@ LOGGING = {
     "formatters": {"kurz": {"format": "%(asctime)s %(levelname)s %(name)s %(message)s"}},
     "handlers": {"konsole": {"class": "logging.StreamHandler", "formatter": "kurz"}},
     "root": {"handlers": ["konsole"], "level": os.environ.get("LOG_LEVEL", "INFO")},
+    "loggers": {
+        "auftraege": {
+            "handlers": ["konsole"],
+            "level": os.environ.get("LOG_LEVEL", "INFO"),
+            "propagate": False,
+        }
+    },
 }
