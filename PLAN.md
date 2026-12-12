@@ -33,7 +33,7 @@ Kästchen abgehakt sind.
 - [x] 5. **API** – Liste (Filter, Suche, Sortierung, Paginierung), Detail, Anlegen, Statuswechsel, Stammdaten, Kennzahlen. Tests für die wichtigsten Fälle.
 - [x] 6. **Seed-Daten** – Management-Command mit ~12 Aufträgen über alle Status und einem Testkonto `demo` / `demo1234`, damit die Demo ohne Handarbeit etwas zeigt.
 - [x] 7. **Frontend-Basis** – axios-Client mit Token-Header und einem Fehlerpfad, Typen zu den API-Antworten, Pinia-Stores für Sitzung und Aufträge.
-- [ ] 8. **Anmelde-Ansicht** – Anmelden und Registrieren umschaltbar, Feldfehler aus der API am Feld. Dazu der Button **„Demo-Zugang verwenden“**: trägt die Zugangsdaten des Testkontos ein und meldet direkt an.
+- [x] 8. **Anmelde-Ansicht** – Anmelden und Registrieren umschaltbar, Feldfehler aus der API am Feld. Dazu der Button **„Demo-Zugang verwenden“**: trägt die Zugangsdaten des Testkontos ein und meldet direkt an.
 - [ ] 9. **Queue-Ansicht** – Tabelle mit Filterleiste, Suche, Sortierung, Lade-/Leer-/Fehlerzustand.
 - [ ] 10. **Detail-Ansicht** – Panel mit Kopfdaten, Ereignisverlauf und Statuswechsel inkl. Kommentar.
 - [ ] 11. **Auftrag anlegen** – Formular mit Validierung, Feldfehler aus der API am Feld.

@@ -14,4 +14,6 @@ export interface Sitzung {
 export interface AnmeldeDaten {
   benutzername: string
   passwort: string
+  /** Nur bei der Registrierung: die API prüft die Wiederholung serverseitig. */
+  passwort_wiederholung?: string
 }
