@@ -31,7 +31,7 @@ Ziel: drei Geschichten zeigen, nicht das ganze Tool. Jede Geschichte beantwortet
 | 2:40–3:30 | Neues Formular: Teleskop + Hybrid, Mundsituation leer → absenden → Feldfehler | „Die Regel sitzt im Backend: Teleskoparbeiten brauchen die Mundsituation, weil das Primärteil daraus berechnet wird. Das Frontend zeigt nur die Meldung an." | Domänenwissen, Validierung, Fehlerbehandlung |
 | 3:30–4:00 | Verbotenen Übergang per `curl` versuchen → 400 | „Die UI deaktiviert solche Buttons, aber die Wahrheit liegt im Backend – hier der Beweis." | API-Verständnis, HTTP-Statuscodes |
 | 4:00–4:40 | Terminal `pytest -q`, dann Actions-Tab | „Jede Regel hat einen Test, der ohne sie fehlschlägt. Die Pipeline prüft Lint, Migrationsstand und Tests gegen einen echten Postgres-Service." | Tests, CI, Migrationsdisziplin |
-| 4:40–5:00 | Kennzahlenleiste | „Die Zahlen sind ein Datenbank-Aggregat, kein Client-Zähler. Das war der Durchstich: Oberfläche, API, Regel, Datenbank, Test, Pipeline. Bewusst nicht drin: Login, Upload, Worker." | Aggregation, sauberer Abschluss mit Grenzen |
+| 4:40–5:00 | Kennzahlenleiste | „Die Zahlen sind ein Datenbank-Aggregat, kein Client-Zähler. Das war der Durchstich: Anmeldung, Oberfläche, API, Regel, Datenbank, Test, Pipeline. Bewusst nicht drin: Rollen, Upload, Worker." | Aggregation, sauberer Abschluss mit Grenzen |" | Aggregation, sauberer Abschluss mit Grenzen |
 
 ## Drei Geschichten, drei Sätze
 
@@ -85,9 +85,9 @@ Alles andere weglassen. **Nicht** mehrere Filter, **nicht** alle Status, **nicht
 
 ## Ein- und Ausstieg
 
-**Einstieg:** „Ich habe ein kleines Tool gebaut, das den Weg eines Auftrags vom Labor bis in die Fertigung zeigt – Frontend, API, Fachregel, Datenbank, Test und Pipeline in einem Durchstich."
+**Einstieg:** „Ich habe ein kleines Tool gebaut, das den Weg eines Auftrags vom Labor bis in die Fertigung zeigt – mit Anmeldung, Frontend, API, Fachregel, Datenbank, Test und Pipeline in einem Durchstich."
 
-**Ausstieg:** „Der Durchstich ist vollständig: Oberfläche, API, Fachregel, Datenbank, Test, Pipeline. Als Nächstes kämen Upload mit Prüfsumme und eine Rollenfreigabe – beides braucht die Branche wegen der Dokumentationspflichten."
+**Ausstieg:** „Der Durchstich ist vollständig: Anmeldung, Oberfläche, API, Fachregel, Datenbank, Test, Pipeline. Als Nächstes kämen Rollen und ein Upload mit Prüfsumme."
 
 ## Nachbereitung
 

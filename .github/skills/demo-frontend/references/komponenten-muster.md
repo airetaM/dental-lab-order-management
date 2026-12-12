@@ -110,7 +110,37 @@ export interface Labor {
 }
 ```
 
+`types/auth.ts`:
+
+```ts
+export interface Benutzer {
+  id: number
+  benutzername: string
+}
+
+export interface Sitzung {
+  token: string
+  benutzer: Benutzer
+}
+
+export interface AnmeldeDaten {
+  benutzername: string
+  passwort: string
+}
+```
+
 Regeln: `type` für Unionen, `interface` für Objekte, `import type` bei reinen Typimporten, kein `any`.
+
+## Demo-Zugang
+
+`config.ts` – einzige Stelle mit den Zugangsdaten des Testkontos. Muss zum `seed_demo`-Command passen.
+
+```ts
+export const DEMO_ZUGANG = {
+  benutzername: 'demo',
+  passwort: 'demo1234',
+} as const
+```
 
 ## API-Client {#api-client}
 
@@ -120,6 +150,7 @@ Regeln: `type` für Unionen, `interface` für Objekte, `import type` bei reinen 
 import axios, { AxiosError, type AxiosInstance } from 'axios'
 
 const BASIS = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000/api'
+const TOKEN_SCHLUESSEL = 'laborqueue.token'
 
 type FehlerKoerper = Record<string, string[] | string>
 
@@ -135,11 +166,47 @@ export class ApiFehler extends Error {
   }
 }
 
+export const tokenSpeicher = {
+  lies(): string | null {
+    return localStorage.getItem(TOKEN_SCHLUESSEL)
+  },
+  schreibe(token: string): void {
+    localStorage.setItem(TOKEN_SCHLUESSEL, token)
+  },
+  loesche(): void {
+    localStorage.removeItem(TOKEN_SCHLUESSEL)
+  },
+}
+
+/** Wird vom Sitzungs-Store gesetzt, damit ein 401 die Sitzung beenden kann. */
+let beiNichtAngemeldet: () => void = () => {}
+
+export function registriereSitzungsende(rueckruf: () => void): void {
+  beiNichtAngemeldet = rueckruf
+}
+
 const http: AxiosInstance = axios.create({
   baseURL: BASIS,
   timeout: 10_000,
   headers: { 'Content-Type': 'application/json' },
 })
+
+http.interceptors.request.use((konfiguration) => {
+  const token = tokenSpeicher.lies()
+  if (token) konfiguration.headers.Authorization = `Token ${token}`
+  return konfiguration
+})
+
+http.interceptors.response.use(
+  (antwort) => antwort,
+  (fehler: AxiosError) => {
+    if (fehler.response?.status === 401) {
+      tokenSpeicher.loesche()
+      beiNichtAngemeldet()
+    }
+    return Promise.reject(fehler)
+  },
+)
 
 export interface AnfrageOptionen {
   methode?: 'GET' | 'POST' | 'PATCH' | 'DELETE'
@@ -168,13 +235,31 @@ export async function anfrage<T>(pfad: string, optionen: AnfrageOptionen = {}): 
     }
     const detail = koerper.detail
     const allgemein = Array.isArray(detail) ? detail.join(' ') : detail
-    throw new ApiFehler(
-      fehler.response.status,
-      allgemein ?? 'Die Anfrage ist fehlgeschlagen.',
-      felder,
-    )
+    const standard = fehler.response.status === 401
+      ? 'Benutzername oder Passwort ist falsch.'
+      : 'Die Anfrage ist fehlgeschlagen.'
+    throw new ApiFehler(fehler.response.status, allgemein ?? standard, felder)
   }
 }
+```
+
+`api/auth.ts`
+
+```ts
+import { anfrage } from './client'
+import type { AnmeldeDaten, Benutzer, Sitzung } from '@/types/auth'
+
+export const registrieren = (daten: AnmeldeDaten): Promise<Sitzung> =>
+  anfrage<Sitzung>('/auth/registrieren/', { methode: 'POST', daten })
+
+export const anmelden = (daten: AnmeldeDaten): Promise<Sitzung> =>
+  anfrage<Sitzung>('/auth/anmelden/', { methode: 'POST', daten })
+
+export const abmelden = (): Promise<void> =>
+  anfrage<void>('/auth/abmelden/', { methode: 'POST' })
+
+export const ladeIch = (): Promise<{ benutzer: Benutzer }> =>
+  anfrage<{ benutzer: Benutzer }>('/auth/ich/')
 ```
 
 `api/auftraege.ts`
@@ -356,6 +441,191 @@ export const useAuftraegeStore = defineStore('auftraege', () => {
   }
 })
 ```
+
+## Sitzungs-Store
+
+`stores/sitzung.ts`
+
+```ts
+import { computed, ref } from 'vue'
+import { defineStore } from 'pinia'
+import * as api from '@/api/auth'
+import { ApiFehler, registriereSitzungsende, tokenSpeicher } from '@/api/client'
+import type { AnmeldeDaten, Benutzer } from '@/types/auth'
+
+export const useSitzungStore = defineStore('sitzung', () => {
+  const benutzer = ref<Benutzer | null>(null)
+  const laden = ref(false)
+  const fehler = ref('')
+  const feldFehler = ref<Record<string, string>>({})
+
+  const angemeldet = computed(() => benutzer.value !== null)
+
+  function zuruecksetzen(): void {
+    benutzer.value = null
+    fehler.value = ''
+    feldFehler.value = {}
+    tokenSpeicher.loesche()
+  }
+
+  registriereSitzungsende(zuruecksetzen)
+
+  function uebernehmen(e: unknown): void {
+    fehler.value = e instanceof ApiFehler ? e.message : 'Unbekannter Fehler.'
+    feldFehler.value = e instanceof ApiFehler ? e.felder : {}
+  }
+
+  async function anmelden(daten: AnmeldeDaten): Promise<boolean> {
+    laden.value = true
+    fehler.value = ''
+    feldFehler.value = {}
+    try {
+      const sitzung = await api.anmelden(daten)
+      tokenSpeicher.schreibe(sitzung.token)
+      benutzer.value = sitzung.benutzer
+      return true
+    } catch (e: unknown) {
+      uebernehmen(e)
+      return false
+    } finally {
+      laden.value = false
+    }
+  }
+
+  async function registrieren(daten: AnmeldeDaten): Promise<boolean> {
+    laden.value = true
+    fehler.value = ''
+    feldFehler.value = {}
+    try {
+      const sitzung = await api.registrieren(daten)
+      tokenSpeicher.schreibe(sitzung.token)
+      benutzer.value = sitzung.benutzer
+      return true
+    } catch (e: unknown) {
+      uebernehmen(e)
+      return false
+    } finally {
+      laden.value = false
+    }
+  }
+
+  async function abmelden(): Promise<void> {
+    try {
+      await api.abmelden()
+    } catch {
+      // Abmelden im Frontend darf nicht am Server scheitern
+    } finally {
+      zuruecksetzen()
+    }
+  }
+
+  async function ladeSitzung(): Promise<void> {
+    if (!tokenSpeicher.lies()) return
+    try {
+      const antwort = await api.ladeIch()
+      benutzer.value = antwort.benutzer
+    } catch {
+      zuruecksetzen()
+    }
+  }
+
+  return {
+    benutzer, laden, fehler, feldFehler, angemeldet,
+    anmelden, registrieren, abmelden, ladeSitzung, zuruecksetzen,
+  }
+})
+```
+
+## AnmeldeAnsicht.vue
+
+```vue
+<script setup lang="ts">
+import { reactive, ref } from 'vue'
+import { storeToRefs } from 'pinia'
+import { useSitzungStore } from '@/stores/sitzung'
+import { DEMO_ZUGANG } from '@/config'
+
+const sitzung = useSitzungStore()
+const { laden, fehler, feldFehler } = storeToRefs(sitzung)
+
+const modus = ref<'anmelden' | 'registrieren'>('anmelden')
+const formular = reactive({ benutzername: '', passwort: '' })
+
+async function absenden(): Promise<void> {
+  if (laden.value) return
+  if (modus.value === 'anmelden') await sitzung.anmelden({ ...formular })
+  else await sitzung.registrieren({ ...formular })
+}
+
+async function demoZugang(): Promise<void> {
+  formular.benutzername = DEMO_ZUGANG.benutzername
+  formular.passwort = DEMO_ZUGANG.passwort
+  await absenden()
+}
+</script>
+
+<template>
+  <main class="anmeldung">
+    <h1>Labor-Queue</h1>
+    <p class="hinweis">Demo-Anwendung: Aufträge eines Dentallabors in der Fertigungsqueue.</p>
+
+    <div class="rollen" role="tablist" aria-label="Anmelden oder registrieren">
+      <button
+        type="button"
+        role="tab"
+        :aria-selected="modus === 'anmelden'"
+        @click="modus = 'anmelden'"
+      >
+        Anmelden
+      </button>
+      <button
+        type="button"
+        role="tab"
+        :aria-selected="modus === 'registrieren'"
+        @click="modus = 'registrieren'"
+      >
+        Registrieren
+      </button>
+    </div>
+
+    <p v-if="fehler" class="fehler" role="alert">{{ fehler }}</p>
+
+    <form novalidate @submit.prevent="absenden">
+      <label>
+        Benutzername
+        <input
+          v-model="formular.benutzername"
+          type="text"
+          autocomplete="username"
+          :aria-invalid="!!feldFehler.benutzername"
+        />
+        <span v-if="feldFehler.benutzername" class="feld-fehler">{{ feldFehler.benutzername }}</span>
+      </label>
+
+      <label>
+        Passwort
+        <input
+          v-model="formular.passwort"
+          type="password"
+          :autocomplete="modus === 'anmelden' ? 'current-password' : 'new-password'"
+          :aria-invalid="!!feldFehler.passwort"
+        />
+        <span v-if="feldFehler.passwort" class="feld-fehler">{{ feldFehler.passwort }}</span>
+      </label>
+
+      <button type="submit" :disabled="laden">
+        {{ modus === 'anmelden' ? 'Anmelden' : 'Konto anlegen' }}
+      </button>
+    </form>
+
+    <button type="button" class="demo" :disabled="laden" @click="demoZugang">
+      Demo-Zugang verwenden
+    </button>
+  </main>
+</template>
+```
+
+Der Demo-Button setzt die Felder sichtbar und meldet im selben Schritt an – so ist in der Vorführung zu sehen, welche Daten verwendet werden.
 
 ## StatusBadge.vue
 
@@ -793,6 +1063,93 @@ describe('Auftraege-Store', () => {
     expect(api.ladeAuftraege).toHaveBeenCalledWith(
       expect.objectContaining({ status: ['geprueft'], verfahren: 'hybrid', ordering: '-wunschtermin' }),
     )
+  })
+})
+```
+
+`stores/sitzung.spec.ts`
+
+```ts
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { createPinia, setActivePinia } from 'pinia'
+import { useSitzungStore } from '@/stores/sitzung'
+import { ApiFehler, tokenSpeicher } from '@/api/client'
+import * as api from '@/api/auth'
+
+vi.mock('@/api/auth')
+
+describe('Sitzungs-Store', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    vi.resetAllMocks()
+    localStorage.clear()
+  })
+
+  it('merkt sich Token und Nutzer beim Anmelden', async () => {
+    vi.mocked(api.anmelden).mockResolvedValue({
+      token: 'abc123',
+      benutzer: { id: 1, benutzername: 'demo' },
+    })
+    const store = useSitzungStore()
+
+    const ok = await store.anmelden({ benutzername: 'demo', passwort: 'demo1234' })
+
+    expect(ok).toBe(true)
+    expect(store.angemeldet).toBe(true)
+    expect(tokenSpeicher.lies()).toBe('abc123')
+  })
+
+  it('zeigt bei falschen Daten eine deutsche Meldung', async () => {
+    vi.mocked(api.anmelden).mockRejectedValue(
+      new ApiFehler(401, 'Benutzername oder Passwort ist falsch.'),
+    )
+    const store = useSitzungStore()
+
+    await store.anmelden({ benutzername: 'demo', passwort: 'falsch' })
+
+    expect(store.fehler).toContain('falsch')
+    expect(store.angemeldet).toBe(false)
+  })
+
+  it('räumt beim Abmelden Token und Nutzer auf', async () => {
+    vi.mocked(api.abmelden).mockResolvedValue(undefined)
+    tokenSpeicher.schreibe('abc123')
+    const store = useSitzungStore()
+
+    await store.abmelden()
+
+    expect(store.angemeldet).toBe(false)
+    expect(tokenSpeicher.lies()).toBeNull()
+  })
+})
+```
+
+`components/AnmeldeAnsicht.spec.ts`
+
+```ts
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { mount } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import AnmeldeAnsicht from '@/components/AnmeldeAnsicht.vue'
+import { useSitzungStore } from '@/stores/sitzung'
+
+describe('AnmeldeAnsicht', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    localStorage.clear()
+  })
+
+  it('trägt mit dem Demo-Button beide Felder und meldet genau einmal an', async () => {
+    const store = useSitzungStore()
+    const anmelden = vi.spyOn(store, 'anmelden').mockResolvedValue(true)
+    const wrapper = mount(AnmeldeAnsicht)
+
+    await wrapper.get('button.demo').trigger('click')
+
+    const felder = wrapper.findAll('input')
+    expect((felder[0]!.element as HTMLInputElement).value).toBe('demo')
+    expect((felder[1]!.element as HTMLInputElement).value).toBe('demo1234')
+    expect(anmelden).toHaveBeenCalledTimes(1)
   })
 })
 ```

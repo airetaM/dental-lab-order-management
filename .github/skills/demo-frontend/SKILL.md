@@ -212,10 +212,13 @@ Regeln: `type` für Unionen, `interface` für Objekte; `import type` verwenden (
 
 ```
 App.vue
+  ├─ AnmeldeAnsicht.vue               (nur wenn keine Sitzung)
   └─ KennzahlenLeiste / FilterLeiste / AuftragTabelle / AuftragDetail / AuftragFormular
         └─ stores/auftraege.ts        (Zustand + Aktionen, keine DOM-Kenntnis)
+        └─ stores/sitzung.ts          (Token + angemeldeter Nutzer)
               └─ api/auftraege.ts     (Endpunkte, Query-Bau, typisierte Rückgaben)
-                    └─ api/client.ts  (axios-Instanz, Fehler-Normalisierung)
+              └─ api/auth.ts          (registrieren, anmelden, abmelden, ich)
+                    └─ api/client.ts  (axios-Instanz, Token-Header, Fehler-Normalisierung)
                           └─ types/   (API-Formen)
 ```
 
@@ -227,17 +230,41 @@ Regeln:
 4. **Server filtert.** Filter, Suche, Sortierung als Query-Parameter – nicht im Client nachfiltern.
 5. **Backend entscheidet über Statusübergänge.** Die UI nutzt `meta.uebergaenge`, um Buttons zu deaktivieren, baut die Logik aber nicht nach.
 6. **Antworttypen kommen aus `types/`**, nicht aus `any` und nicht aus dem Store abgeleitet.
+7. **Sitzung entscheidet, was gerendert wird.** `App.vue` zeigt `AnmeldeAnsicht` oder die Queue – kein Router nötig.
+
+## Anmeldung
+
+Ein Sitzungs-Store, ein Token, keine Rollen.
+
+| Teil | Inhalt |
+|---|---|
+| Token | `localStorage` unter `laborqueue.token`; beim Start lesen, bei `401` löschen |
+| Client | Request-Interceptor setzt `Authorization: Token <token>`; Response-Interceptor leitet `401` an den Sitzungs-Store |
+| Store | `stores/sitzung.ts`: `benutzer`, `token`, `laden`, `fehler`, `angemeldet` (Getter), `anmelden()`, `registrieren()`, `abmelden()`, `ladeSitzung()` |
+| Ansicht | `AnmeldeAnsicht.vue`: Modus „Anmelden" / „Registrieren" umschaltbar, Feldfehler aus der API am Feld |
+| **Demo-Button** | „Demo-Zugang verwenden" – trägt Benutzername und Passwort aus `src/config.ts` ein und ruft `anmelden()` direkt auf |
+
+Regeln:
+
+- Zugangsdaten des Testkontos stehen **nur** in `src/config.ts` (`DEMO_ZUGANG`), nie in Komponenten verstreut.
+- Der Demo-Button füllt die Felder sichtbar, bevor er anmeldet – so sieht man in der Demo, was passiert.
+- Nach `anmelden()`: Sitzung setzen, `ladeAuftraege()` und `ladeKennzahlen()` starten.
+- `abmelden()`: Endpunkt aufrufen, Token lokal löschen, Stores zurücksetzen.
+- Fehler beim Anmelden (401) heißen „Benutzername oder Passwort ist falsch." – nicht „Unauthorized".
+- Kein Token in `console.log`, keine Zugangsdaten in Fehlermeldungen.
+- Rate-Limiting, „Passwort vergessen", E-Mail-Bestätigung: nicht im Umfang.
 
 ## API-Client (axios)
 
 Eine `axios`-Instanz, ein Fehlertyp, eine Basis-URL:
 
 - Basis aus `VITE_API_BASE_URL`, Fallback `http://localhost:8000/api`, Timeout 10 s
+- Request-Interceptor setzt `Authorization: Token <token>`, wenn ein Token gespeichert ist
 - `anfrage<T>()` ist der einzige Exportweg: `axios`-Fehler werden zu `ApiFehler { status, message, felder }`
 - `felder` enthält DRF-Feldfehler als `{ feldname: "Text mit Leerzeichen getrennt" }`
 - `detail` wird zur allgemeinen Meldung; Netzwerkfehler bekommen „Der Server ist nicht erreichbar."
-- Interceptor **nur** für Header/Timeout – keine Fehlerlogik verstecken
-- Kein Retry, keine automatische Wiederholung – Demo bleibt ehrlich
+- `401` → Token verwerfen und Sitzung beenden; **kein** Retry, keine automatische Wiederholung
+- Interceptor **nur** für Header und `401` – keine Fehlerlogik verstecken
 
 Vorlage: [Komponenten- und Datenmuster](./references/komponenten-muster.md#api-client).
 
@@ -263,6 +290,7 @@ Ein Store `useAuftraegeStore` mit typisiertem Zustand:
 
 | Komponente | Aufgabe | Props → Events |
 |---|---|---|
+| `AnmeldeAnsicht.vue` | Anmelden/Registrieren, Demo-Button | – → `angemeldet` (intern über Store) |
 | `KennzahlenLeiste.vue` | Kopfzahlen | `kennzahlen`, `laden` |
 | `FilterLeiste.vue` | Status, Verfahren, Labor, Suche | `filter`, `meta`, `labore` → `filter-geaendert` |
 | `AuftragTabelle.vue` | Queue, sortierbar, Tastatur | `auftraege`, `ausgewaehlt` → `auswaehlen`, `sortieren` |
@@ -322,8 +350,10 @@ Prinzip: **Verhalten testen, nicht Markup.** Keine Snapshots, keine CSS-Assertio
 | Test | Prüft |
 |---|---|
 | `api/auftraege.spec.ts` | Query-String wird korrekt gebaut (Filter, Suche, ordering) |
-| `api/client.spec.ts` | `axios`-Fehler wird zu `ApiFehler` mit `felder`; Netzwerkfehler ergibt Status 0 |
+| `api/client.spec.ts` | `axios`-Fehler wird zu `ApiFehler` mit `felder`; Netzwerkfehler ergibt Status 0; Token landet im Header |
+| `stores/sitzung.spec.ts` | Anmelden setzt Token und Nutzer, Abmelden räumt auf, 401 setzt die Sitzung zurück |
 | `stores/auftraege.spec.ts` | Laden füllt Liste, Fehler setzt `fehler`, Statuswechsel lädt neu, Filter-Reset |
+| `components/AnmeldeAnsicht.spec.ts` | Demo-Button füllt beide Felder und löst genau einen Anmeldeversuch aus |
 | `components/StatusBadge.spec.ts` | Label und `data-status` |
 | `components/AuftragTabelle.spec.ts` | Zeilen, Auswahl-Event, Leerzustand |
 | `components/AuftragFormular.spec.ts` | Feldfehler sichtbar, bei `laden` wird kein zweites Event gesendet |
@@ -342,6 +372,8 @@ Muster:
 ## Definition of Done (Frontend)
 
 - [ ] Laden, Leer, Fehler und Erfolg sichtbar umgesetzt
+- [ ] Ohne Sitzung erscheint die Anmelde-Ansicht, mit Sitzung die Queue
+- [ ] Demo-Button trägt die Zugangsdaten sichtbar ein und meldet an
 - [ ] Keine API-Logik in Komponenten, kein `axios` außerhalb von `api/`
 - [ ] Alle neuen API-Formen als Typ in `types/`, kein `any` im Diff
 - [ ] Alles über Tokens gestylt, responsiv geprüft (375 px und 1280 px)
@@ -369,3 +401,6 @@ Muster:
 | Snapshot-Tests als Abdeckung | Gezielte Verhaltens-Assertions |
 | Fehlerkörper ungeprüft weitergeben | Client normalisiert `axios`-Fehler |
 | `axios` global konfigurieren | Instanz im Client-Modul |
+| Token in Komponenten halten | Token im Sitzungs-Store, Header im Client |
+| Zugangsdaten mehrfach im Code | Nur `DEMO_ZUGANG` in `src/config.ts` |
+| Bei `401` einfach weiterlaufen | Token löschen, Anmelde-Ansicht zeigen |

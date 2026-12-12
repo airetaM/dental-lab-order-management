@@ -95,7 +95,7 @@ LOGGING = {
 | `services.py` | Regeln, Statusübergänge, Nummernvergabe, Aggregationen | HTTP, Request, Response |
 | `filters.py` | Query-Parameter → QuerySet | Regeln mit Fehlerfällen (→ services) |
 | `serializers.py` | Form, Validierung der **Feldform**, Fehlertexte zuordnen | Statusübergänge, Nummernvergabe |
-| `views.py` | Verdrahtung, Berechtigungen (hier: keine), Antworten | Fachlogik |
+| `views.py` | Verdrahtung, Berechtigungen (`IsAuthenticated`), Antworten | Fachlogik |
 | `admin.py` | Sichtbarkeit für Debug/Demo | Business-Regeln duplizieren |
 | `tests/` | Verhalten gegen Service und API | Implementierungsdetails |
 
@@ -208,7 +208,35 @@ class AuftragViewSet(viewsets.ModelViewSet):
 - `select_related("labor")` immer, `prefetch_related("ereignisse")` nur im Detail
 - Listen-Antwort ohne `ereignisse` (Performance), Detail mit
 - `DELETE` ist gesperrt – Aufträge werden storniert, nicht gelöscht
-- Kein Auth: bewusst, im README als Grenze nennen
+
+## Anmeldung
+
+Django-Nutzer plus Token-Auth aus DRF. Kein Rollenmodell – jeder angemeldete Nutzer darf alles.
+
+| Methode | Pfad | Zweck | Antwort |
+|---|---|---|---|
+| `POST` | `/api/auth/registrieren/` | Konto anlegen | `201` mit `{ token, benutzer }` |
+| `POST` | `/api/auth/anmelden/` | Anmelden | `200` mit `{ token, benutzer }` |
+| `POST` | `/api/auth/abmelden/` | Token löschen | `204` |
+| `GET` | `/api/auth/ich/` | Eigenes Konto | `200` mit `{ benutzer }` |
+
+```python
+# settings.py
+INSTALLED_APPS += ["rest_framework.authtoken"]
+REST_FRAMEWORK = {
+    ...
+    "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework.authentication.TokenAuthentication"],
+    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
+}
+```
+
+- Die vier Auth-Views bekommen `permission_classes = [AllowAny]` (Abmelden und `ich/` nicht).
+- `benutzer`-Antwort: `{ "id": 1, "benutzername": "demo" }` – kein E-Mail-Versand, keine Bestätigungsmail.
+- Passwortprüfung über `django.contrib.auth.password_validation`, Fehlermeldungen deutsch am Feld `passwort`.
+- Doppelter Name: `400` mit `{ "benutzername": ["Dieser Benutzername ist bereits vergeben."] }`.
+- Token beim Abmelden löschen, nicht nur im Frontend vergessen.
+- **Testkonto** `demo` / `demo1234` legt `seed_demo` an (idempotent, mit `--reset` neu).
+- Keine Zugangsdaten im Log, kein Token in Logzeilen.
 
 ## Filter
 
@@ -271,7 +299,8 @@ Jede Logzeile, die im Support nützlich ist, gehört zusätzlich mit Fehlerbild 
 - `--reset` löscht **nur** die Demo-Daten (Labore mit Präfix `L-10`, deren Aufträge) in einer Transaktion
 - fester Zufalls-Seed, keine echten Firmennamen, keine Personen
 - Statuskette je Auftrag lückenlos als Ereignisse nachbilden
-- Ausgabe am Ende: Anzahl Labore, Aufträge, Ereignisse
+- **Testkonto** `demo` / `demo1234` per `get_or_create`, Passwort nur beim Anlegen setzen (`set_password`), Token direkt mit anlegen – damit der Demo-Button im Frontend ohne Zwischenschritt funktioniert
+- Ausgabe am Ende: Anzahl Labore, Aufträge, Ereignisse und der Hinweis auf das Testkonto
 
 ## Tests (pytest)
 
@@ -373,6 +402,11 @@ Regeln für Tests:
 | `ValidationError` aus `django.core` in der View | DRF-`ValidationError` im Service |
 | Migrations nicht committen | Migration gehört zum Task |
 | `print()` statt Logging | `logger.info(...)` mit Fach-IDs |
+| Passwort im Klartext gespeichert | `set_password()` / `create_user()` |
+| Passwort oder Token im Log | Nie loggen, nur Benutzername |
+| `IsAuthenticated` vergessen | Default in `REST_FRAMEWORK`, Auth-Views explizit `AllowAny` |
+| Token beim Abmelden nur lokal löschen | Serverseitig löschen (`Token.objects.filter(user=...).delete()`) |
+| Registrierung ohne Validierung | `validate_password` von Django nutzen, Fehler am Feld `passwort` |
 | Seed ohne `--reset` | Idempotenz über `--reset` |
 
 ## Definition of Done (Backend)

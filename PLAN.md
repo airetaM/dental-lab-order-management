@@ -2,7 +2,10 @@
 
 Kleine Demo-App, die den Weg eines Laborauftrags durch eine Fertigungsqueue zeigt.
 Zweck: Frontend, API, Fachregel, Datenbank, Tests und CI in einem Durchstich.
-Kein Produkt. Keine Auth, keine Rollen, kein Deployment.
+Kein Produkt. Keine Rollen, kein Deployment.
+
+Anmeldung und Registrierung gehören dazu, damit die Queue nicht offen im Netz steht.
+Für die Vorführung gibt es einen Testaccount und einen Button, der dessen Daten einträgt.
 
 ## Stack
 
@@ -25,27 +28,33 @@ Kästchen abgehakt sind.
 
 - [ ] 1. **Grundgerüst** – `docker-compose.yml` (nur Postgres), `backend/` (Django-Projekt + DRF), `frontend/` (Vite + Vue + TS), `.env.example`, `.gitignore`, README-Skelett. Beide Seiten starten leer.
 - [ ] 2. **Datenmodell** – `Labor`, `Auftrag`, `StatusEreignis` mit Migrationen, Django-Admin zum Anschauen.
-- [ ] 3. **Fachlogik** – Statusübergänge und Validierung in `services.py`, Nummernvergabe, pytest dafür.
-- [ ] 4. **API** – Liste (Filter, Suche, Sortierung, Paginierung), Detail, Anlegen, Statuswechsel, Stammdaten, Kennzahlen. Tests für die wichtigsten Fälle.
-- [ ] 5. **Seed-Daten** – Management-Command mit ~12 Aufträgen über alle Status, damit die Demo ohne Handarbeit etwas zeigt.
-- [ ] 6. **Frontend-Basis** – axios-Client mit einem Fehlerpfad, Typen zu den API-Antworten, Pinia-Store.
-- [ ] 7. **Queue-Ansicht** – Tabelle mit Filterleiste, Suche, Sortierung, Lade-/Leer-/Fehlerzustand.
-- [ ] 8. **Detail-Ansicht** – Panel mit Kopfdaten, Ereignisverlauf und Statuswechsel inkl. Kommentar.
-- [ ] 9. **Auftrag anlegen** – Formular mit Validierung, Feldfehler aus der API am Feld.
-- [ ] 10. **Tests und CI** – Vitest für Store und Komponenten, GitHub Actions für beide Seiten, Branch-Schutz dokumentiert.
-- [ ] 11. **Doku** – README mit Start in fünf Befehlen, Grenzen und getroffenen Entscheidungen.
+- [ ] 3. **Anmeldung im Backend** – Registrierung, Anmeldung, Abmeldung, eigenes Konto abfragen; Token-Auth; alle anderen `/api/`-Endpunkte nur für angemeldete Nutzer. Tests für Registrierung, doppelten Namen, falsches Passwort, Zugriff ohne Token.
+- [ ] 4. **Fachlogik** – Statusübergänge und Validierung in `services.py`, Nummernvergabe, pytest dafür.
+- [ ] 5. **API** – Liste (Filter, Suche, Sortierung, Paginierung), Detail, Anlegen, Statuswechsel, Stammdaten, Kennzahlen. Tests für die wichtigsten Fälle.
+- [ ] 6. **Seed-Daten** – Management-Command mit ~12 Aufträgen über alle Status und einem Testkonto `demo` / `demo1234`, damit die Demo ohne Handarbeit etwas zeigt.
+- [ ] 7. **Frontend-Basis** – axios-Client mit Token-Header und einem Fehlerpfad, Typen zu den API-Antworten, Pinia-Stores für Sitzung und Aufträge.
+- [ ] 8. **Anmelde-Ansicht** – Anmelden und Registrieren umschaltbar, Feldfehler aus der API am Feld. Dazu der Button **„Demo-Zugang verwenden“**: trägt die Zugangsdaten des Testkontos ein und meldet direkt an.
+- [ ] 9. **Queue-Ansicht** – Tabelle mit Filterleiste, Suche, Sortierung, Lade-/Leer-/Fehlerzustand.
+- [ ] 10. **Detail-Ansicht** – Panel mit Kopfdaten, Ereignisverlauf und Statuswechsel inkl. Kommentar.
+- [ ] 11. **Auftrag anlegen** – Formular mit Validierung, Feldfehler aus der API am Feld.
+- [ ] 12. **Tests und CI** – Vitest für Store und Komponenten, GitHub Actions für beide Seiten, Branch-Schutz dokumentiert.
+- [ ] 13. **Doku** – README mit Start in fünf Befehlen, Testzugang, Grenzen und getroffenen Entscheidungen.
 
 ## Fertig, wenn
 
 - `docker compose up -d db`, `migrate`, `seed_demo`, `runserver` und `npm run dev` laufen.
+- Ohne Anmeldung zeigt die App die Anmelde-Ansicht, nicht die Queue.
+- Der Demo-Button meldet mit `demo` / `demo1234` an, ohne dass etwas getippt werden muss.
+- Registrierung mit neuem Namen funktioniert, ein zweiter Versuch mit demselben Namen wird verständlich abgelehnt.
 - `pytest` und `npm run test` grün, `npm run build` grün.
 - Alle Schritte oben abgehakt.
-- README erklärt Start und Grenzen in unter einer Minute Lesezeit.
+- README erklärt Start, Testzugang und Grenzen in unter einer Minute Lesezeit.
 
 ## Leitlinien (mehr nicht)
 
 - **Domäne:** Ein Dentallabor bestellt Halbzeug (Gerüst, Steg, Abutment, Teleskoparbeit). Status: `eingegangen → geprueft → in_fertigung → nacharbeit → versandt → abgeschlossen`, plus `storniert`.
 - **Deutsch** in UI, Fehlermeldungen, Doku und Commit-Betreff; technische Bezeichner englisch.
 - **Fachregeln ins Backend**, nicht ins Frontend. Das Frontend zeigt nur, was die API liefert.
+- **Anmeldung:** Django-Nutzer mit Token, kein Rollenmodell. Testkonto `demo` / `demo1234`, angelegt vom Seed-Command und im README genannt. Die Zugangsdaten stehen an genau einer Stelle im Frontend (`src/config.ts`), damit der Demo-Button und der Seed nicht auseinanderlaufen.
 - **Keine echten Firmennamen**, keine personenbezogenen Daten in Seed-Daten.
 - Alles andere – Feldnamen, Endpunkte, Aussehen – entscheidet der Implementer.

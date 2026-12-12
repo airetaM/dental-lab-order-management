@@ -25,6 +25,7 @@ Ziel: In wenigen Minuten zeigen, **wie** das Tool gebaut ist – nicht, wie viel
 | Eine Idee bis zum lauffähigen Stand bringen | Produktionsreife |
 | Vue 3, TypeScript (strict), Composition API, Pinia, axios, eigenes CSS | Tiefe Framework-Erfahrung über dieses Projekt hinaus |
 | Django, DRF, PostgreSQL, Migrationen | Betriebserfahrung in einem Team |
+| Token-Anmeldung mit Registrierung und Demo-Zugang | Rollen, Rechte, SSO |
 | Fachregeln testen (pytest), UI testen (Vitest) | Hohe Testabdeckung einer großen Codebasis |
 | Git-Workflow, PR, CI mit Postgres-Service | Mehrjährige Review-Erfahrung |
 | Domänenverständnis Dentaltechnik/Fertigung | Fachliche Zertifizierung in der Branche |
@@ -37,6 +38,7 @@ Jede Station der Demo zeigt eine Schicht:
 
 | Station | Schicht | Aussage |
 |---|---|---|
+| Demo-Zugang | Auth, Token | „Ein Klick auf den Demo-Button, und die Sitzung steht – ohne Tippen." |
 | Queue filtern | HTTP/REST, serverseitige Abfrage | „Filter laufen als Query-Parameter, nicht im Browser." |
 | Detail öffnen | State-Management, Typen | „Ein Store, ein typisierter API-Client, keine verstreuten Aufrufe." |
 | Status wechseln | Fachlogik, Transaktion, Logging | „Die Regel sitzt im Service, jeder Wechsel wird protokolliert." |
@@ -87,9 +89,9 @@ npm run test
 
 ## Ein- und Ausstieg
 
-**Einstieg:** „Ich habe ein kleines Tool gebaut, das den Weg eines Auftrags vom Labor bis in die Fertigung zeigt – Frontend, API, Fachregel, Datenbank, Test und Pipeline in einem Durchstich."
+**Einstieg:** „Ich habe ein kleines Tool gebaut, das den Weg eines Auftrags vom Labor bis in die Fertigung zeigt – mit Anmeldung, Frontend, API, Fachregel, Datenbank, Test und Pipeline in einem Durchstich."
 
-**Ausstieg:** „Der Durchstich ist vollständig. Als Nächstes kämen Upload mit Prüfsumme und eine Rollenfreigabe – beides braucht die Branche wegen der Dokumentationspflichten."
+**Ausstieg:** „Der Durchstich ist vollständig: Anmeldung, Oberfläche, API, Fachregel, Datenbank, Test, Pipeline. Als Nächstes kämen Rollen und ein Upload mit Prüfsumme."
 
 ## Fallstricke
 
