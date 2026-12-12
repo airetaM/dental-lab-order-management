@@ -1,6 +1,6 @@
 ---
 name: demo-frontend
-description: 'Frontend-Konventionen des Demo-Tools: Vue 3 mit Composition API und <script setup lang="ts">, TypeScript (strict), Pinia-Store, axios mit zentralem API-Client und typisierten Endpunkten, reines CSS mit Tokens, Tests mit Vitest und @vue/test-utils. USE FOR: Komponenten bauen oder ändern, Typen für API-Daten pflegen, Store und Datenfluss anpassen, axios-Aufrufe einbauen, Fehler- und Ladezustände gestalten, CSS/Responsive/A11y, Vitest-Tests schreiben oder reparieren, Typprüfung (vue-tsc), Frontend-Lint und Build. DO NOT USE FOR: Django-Modelle, Endpunkte oder pytest (demo-backend), API-Formate festlegen (demo-projekt/references/api-kontrakt.md), Projektumfang und Definition of Done allgemein (demo-projekt), Git/CI (demo-git-ci).'
+description: 'Frontend-Konventionen des Demo-Tools: Vue 3 mit Composition API und <script setup lang="ts">, TypeScript (strict), Pinia-Store, axios mit zentralem API-Client und typisierten Endpunkten, reines CSS mit Tokens, Tests mit Vitest und @vue/test-utils. USE FOR: Komponenten bauen oder ändern, Typen für API-Daten pflegen, Store und Datenfluss anpassen, axios-Aufrufe einbauen, Fehler- und Ladezustände gestalten, CSS/Responsive/A11y, Vitest-Tests schreiben oder reparieren, Typprüfung (vue-tsc), Frontend-Lint und Build. DO NOT USE FOR: Django-Modelle, Endpunkte oder pytest (demo-backend), API-Formate festlegen (PLAN.md), Projektumfang und Definition of Done allgemein (PLAN.md), Git/CI (demo-git-ci).'
 argument-hint: 'Vue-Komponente, Store, Styling oder Vitest-Test im Demo-Frontend'
 ---
 
@@ -14,7 +14,7 @@ argument-hint: 'Vue-Komponente, Store, Styling oder Vitest-Test im Demo-Frontend
 - CSS, Responsive, Barrierefreiheit
 - Vitest-Tests, Typprüfung, Lint- oder Build-Fehler
 
-**Nicht** hierfür: Backend-Endpunkte und Fachregeln (→ `demo-backend`), Kontrakt ändern (→ `demo-projekt`), CI-Workflow (→ `demo-git-ci`).
+**Nicht** hierfür: Backend-Endpunkte und Fachregeln (→ `demo-backend`), Plan ändern (→ `PLAN.md`), CI-Workflow (→ `demo-git-ci`).
 
 ## Stack und Setup
 
@@ -132,11 +132,11 @@ export default tseslint.config(
 )
 ```
 
-**Kein** Router, **kein** UI-Component-Framework, **kein** i18n-Paket. `axios` ist gesetzt – kein `fetch` in Anwendungscode. Wenn eines der Verbote nötig erscheint: erst Scope prüfen (`demo-projekt`), sonst ablehnen.
+**Kein** Router, **kein** UI-Component-Framework, **kein** i18n-Paket. `axios` ist gesetzt – kein `fetch` in Anwendungscode. Wenn eines der Verbote nötig erscheint: erst `PLAN.md` prüfen, sonst ablehnen.
 
 ## Typen
 
-`src/types/` ist die **einzige** Stelle, an der API-Formen als Typ stehen. Sie spiegeln `api-kontrakt.md`.
+`src/types/` ist die **einzige** Stelle, an der API-Formen als Typ stehen. Sie spiegeln die Antworten des Backends.
 
 ```ts
 // src/types/auftraege.ts
@@ -348,7 +348,7 @@ Muster:
 - [ ] Tastaturbedienung und Fokus sichtbar
 - [ ] Neue Logik hat einen Vitest-Test; `npm run test` grün
 - [ ] `npm run type-check`, `npm run build` und `npm run lint` grün
-- [ ] Kontrakt eingehalten (Felder exakt wie in `api-kontrakt.md`)
+- [ ] Kontrakt eingehalten (Typen passen zu den API-Antworten)
 
 ## Fallstricke
 

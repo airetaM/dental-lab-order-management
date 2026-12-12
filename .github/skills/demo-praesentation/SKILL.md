@@ -1,6 +1,6 @@
 ---
 name: demo-praesentation
-description: 'Demo-Ablauf und Präsentation des Labor-Queue-Tools: Was das Tool zeigt, welche Reihenfolge sich in fünf Minuten erzählen lässt, welche Befehle und Fallbacks bereitstehen, wie man Grenzen benennt. USE FOR: Demo vorführen oder proben, Ablauf und Timing festlegen, Reihenfolge der gezeigten Funktionen wählen, Fallback bei technischen Störungen, Kurzfassung in drei Minuten, README-Demo und Screenshots vorbereiten. DO NOT USE FOR: Code schreiben (demo-frontend, demo-backend), Projektumfang festlegen (demo-projekt), Git und CI (demo-git-ci), Fachbegriffe im Detail (demo-projekt/references/domaene-auftrag.md).'
+description: 'Demo-Ablauf und Präsentation des Labor-Queue-Tools: Was das Tool zeigt, welche Reihenfolge sich in fünf Minuten erzählen lässt, welche Befehle und Fallbacks bereitstehen, wie man Grenzen benennt. USE FOR: Demo vorführen oder proben, Ablauf und Timing festlegen, Reihenfolge der gezeigten Funktionen wählen, Fallback bei technischen Störungen, Kurzfassung in drei Minuten, README-Demo und Screenshots vorbereiten. DO NOT USE FOR: Code schreiben (demo-frontend, demo-backend), Projektumfang festlegen (PLAN.md), Git und CI (demo-git-ci), Fachbegriffe im Detail (PLAN.md).'
 argument-hint: 'Frage zum Demo-Ablauf, Vorführung, Timing oder Fallback'
 ---
 
@@ -16,7 +16,7 @@ Ziel: In wenigen Minuten zeigen, **wie** das Tool gebaut ist – nicht, wie viel
 - Kurzfassung (3 Minuten) oder Langfassung (5 Minuten) wählen
 - Screenshots und README-Demo vorbereiten
 
-**Nicht** hierfür: Code ändern (→ `demo-frontend`, `demo-backend`), Umfang festlegen (→ `demo-projekt`), Git und CI (→ `demo-git-ci`).
+**Nicht** hierfür: Code ändern (→ `demo-frontend`, `demo-backend`), Umfang festlegen (→ `PLAN.md`), Git und CI (→ `demo-git-ci`).
 
 ## Was das Tool zeigt – und was nicht
 

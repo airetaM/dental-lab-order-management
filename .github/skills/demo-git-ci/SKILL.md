@@ -1,6 +1,6 @@
 ---
 name: demo-git-ci
-description: 'Git- und CI-Konventionen des Demo-Tools: Repository-Aufbau, Branch- und Commit-Namen, Pull Requests, GitHub-Actions-Workflows für Django/pytest mit Postgres-Service und Vue/Vitest, Branch-Schutz, typische Kommandozeilen-Aufgaben. USE FOR: Git initialisieren oder aufräumen, Branch anlegen, Commit formulieren, Änderungen zurücksetzen, PR beschreiben, GitHub-Actions-Workflow schreiben oder reparieren, CI-Fehler lesen, Branch-Schutz einrichten, "welcher Befehl macht …". DO NOT USE FOR: Code schreiben (demo-frontend, demo-backend), Projektumfang (demo-projekt), Demo-Ablauf (demo-praesentation).'
+description: 'Git- und CI-Konventionen des Demo-Tools: Repository-Aufbau, Branch- und Commit-Namen, Pull Requests, GitHub-Actions-Workflows für Django/pytest mit Postgres-Service und Vue/Vitest, Branch-Schutz, typische Kommandozeilen-Aufgaben. USE FOR: Git initialisieren oder aufräumen, Branch anlegen, Commit formulieren, Änderungen zurücksetzen, PR beschreiben, GitHub-Actions-Workflow schreiben oder reparieren, CI-Fehler lesen, Branch-Schutz einrichten, "welcher Befehl macht …". DO NOT USE FOR: Code schreiben (demo-frontend, demo-backend), Projektumfang (PLAN.md), Demo-Ablauf (demo-praesentation).'
 argument-hint: 'Git-Befehl, Branch/Commit, PR oder GitHub-Actions-Workflow'
 ---
 
@@ -22,11 +22,11 @@ Ziel: Verlauf und Pipeline sind selbst ein Arbeitsnachweis: nachvollziehbare Com
 git init -b main
 git add .gitignore README.md .env.example docker-compose.yml
 git commit -m "chore: Projektgerüst mit Doku und Compose angelegt"
-git remote add origin git@github.com:<user>/demo-projekt.git
+git remote add origin git@github.com:<user>/labor-queue.git
 git push -u origin main
 ```
 
-`.gitignore`-Mindestinhalt: siehe [repo-layout](../demo-projekt/references/repo-layout.md#gitignore-mindestinhalt).
+`.gitignore`-Mindestinhalt: siehe `.gitignore` im Repo (`.env*`, `.venv/`, `node_modules/`, `dist/`, `docs/`).
 
 **Nie committen:** `.env`, `node_modules/`, `.venv/`, `dist/`, `*.log`, Datenbank-Dumps, Screenshots mit echten Daten.
 
@@ -37,7 +37,7 @@ git push -u origin main
 | Feature | `feat/<thema>` | `feat/statuswechsel` |
 | Fehlerbehebung | `fix/<thema>` | `fix/leere-liste-bei-filter` |
 | Doku | `doku/<thema>` | `doku/prozesse` |
-| Tests | `test/<thema>` | `test/api-kontrakt` |
+| Tests | `test/<thema>` | `test/api` |
 | Werkzeug | `chore/<thema>` | `chore/ci-setup` |
 
 Kurz, klein geschrieben, Bindestriche. Ein Branch = ein Thema = ein PR.
@@ -90,7 +90,7 @@ Rückverfolgbarkeit; verbotene Sprünge sollen mit 400 und deutscher Meldung sch
 - [ ] manuell: AU-2026-0001 von „Geprüft" nach „In Fertigung"
 
 ## Kontrakt / Doku
-- keine API-Änderung / `api-kontrakt.md` und `doku/api.md` aktualisiert
+- keine API-Änderung / Typen im Frontend und `doku/api.md` aktualisiert
 ```
 
 Nach dem Merge: Branch löschen (`git branch -d`, `git push origin --delete`), `main` aktualisieren.

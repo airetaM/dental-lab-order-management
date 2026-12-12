@@ -1,6 +1,6 @@
 ---
 name: demo-backend
-description: 'Backend-Konventionen des Demo-Tools: Django 5 + Django REST Framework, PostgreSQL, Fachlogik in Services, Filter und Paginierung, pytest mit pytest-django. USE FOR: Modelle und Migrationen, Endpunkte und Serializer, Domänenregeln (Teleskop braucht Scan, Material × Verfahren, Statusübergänge), Query-Parameter, Kennzahlen-Aggregate, Seed-Daten, Logging und Fehleranalyse, pytest-Tests schreiben oder reparieren, ruff und Django-Fehler. DO NOT USE FOR: Vue-Komponenten, Store oder Vitest (demo-frontend), API-Formate frei erfinden (demo-projekt/references/api-kontrakt.md), Projektumfang (demo-projekt), Git/CI (demo-git-ci).'
+description: 'Backend-Konventionen des Demo-Tools: Django 5 + Django REST Framework, PostgreSQL, Fachlogik in Services, Filter und Paginierung, pytest mit pytest-django. USE FOR: Modelle und Migrationen, Endpunkte und Serializer, Domänenregeln (Teleskop braucht Scan, Material × Verfahren, Statusübergänge), Query-Parameter, Kennzahlen-Aggregate, Seed-Daten, Logging und Fehleranalyse, pytest-Tests schreiben oder reparieren, ruff und Django-Fehler. DO NOT USE FOR: Vue-Komponenten, Store oder Vitest (demo-frontend), API-Formate frei erfinden (PLAN.md), Projektumfang (PLAN.md), Git/CI (demo-git-ci).'
 argument-hint: 'Django-Modell, Endpunkt, Fachregel, Query, Seed-Daten oder pytest im Demo-Backend'
 ---
 
@@ -15,7 +15,7 @@ argument-hint: 'Django-Modell, Endpunkt, Fachregel, Query, Seed-Daten oder pytes
 - pytest-Tests, Logging, Fehleranalyse
 - `ruff`- oder Django-Fehler
 
-**Nicht** hierfür: Frontend (→ `demo-frontend`), Kontrakt ändern (→ `demo-projekt`), CI (→ `demo-git-ci`).
+**Nicht** hierfür: Frontend (→ `demo-frontend`), Plan und Umfang (→ `PLAN.md`), CI (→ `demo-git-ci`).
 
 ## Stack
 
@@ -380,7 +380,7 @@ Regeln für Tests:
 - [ ] Regel im Service, Test deckt Ablehnung **und** Erfolgsfall ab
 - [ ] `pytest` grün, `ruff check .` grün
 - [ ] `makemigrations --check --dry-run` ohne Änderungen
-- [ ] API-Antwort entspricht exakt `api-kontrakt.md`
+- [ ] API-Antwort enthält alle Felder, die das Frontend nutzt
 - [ ] Fehlermeldungen deutsch und handlungsleitend
 - [ ] Logzeile für neue fachliche Ereignisse ergänzt und in `doku/prozesse.md` beschrieben
 - [ ] Seed-Daten laufen weiter (`seed_demo --reset`)

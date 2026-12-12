@@ -1,6 +1,6 @@
 # Datenmodell, Regeln und Abfragen
 
-Ergänzt `demo-backend/SKILL.md`. Feldnamen sind Vertragsbestandteil – Änderungen zuerst in `api-kontrakt.md`.
+Ergänzt `demo-backend/SKILL.md`. Feldnamen sind Vertragsbestandteil – Änderungen zuerst mit dem Frontend abstimmen.
 
 ## ER-Überblick
 

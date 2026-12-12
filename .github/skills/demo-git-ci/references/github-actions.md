@@ -138,7 +138,7 @@ jobs:
 
 ## Kontrakt und Doku
 - [ ] keine API-Änderung
-- [ ] oder: `api-kontrakt.md`, `doku/api.md` und `doku/prozesse.md` aktualisiert
+- [ ] oder: Typen im Frontend, `doku/api.md` und `doku/prozesse.md` aktualisiert
 
 ## Screenshot (bei UI-Änderung)
 ```
