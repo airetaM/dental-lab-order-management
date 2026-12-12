@@ -14,6 +14,7 @@ import logging
 from datetime import date, datetime
 
 from django.db import IntegrityError, transaction
+from django.db.models import Avg, Count, DurationField, ExpressionWrapper, F
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
@@ -265,3 +266,39 @@ def wechsle_status(*, auftrag: Auftrag, ziel: str, kommentar: str = "") -> Auftr
         "status_wechsel auftrag=%s von=%s nach=%s", auftrag.auftragsnummer, von, ziel
     )
     return auftrag
+
+
+def kennzahlen() -> dict:
+    """Kennzahlen der Queue.
+
+    Jede Zahl entsteht mit einer eigenen Datenbankabfrage; es wird nie über alle
+    Aufträge in Python gelaufen. ``offen_je_status`` enthält nur die nicht
+    abgeschlossenen Zustände, jeweils auch dann als Schlüssel, wenn der Wert 0 ist.
+    """
+    heute = timezone.localdate()
+    offene = Auftrag.objects.exclude(status__in=ENDZUSTAENDE)
+
+    # order_by() löscht Meta.ordering, sonst wandern die Sortierfelder in GROUP BY.
+    je_status = {status: 0 for status in AuftragStatus.values if status not in ENDZUSTAENDE}
+    je_status.update(dict(offene.order_by().values_list("status").annotate(anzahl=Count("id"))))
+    offen_gesamt = offene.count()
+
+    express_offen = offene.filter(prioritaet="express").count()
+
+    dauer = Auftrag.objects.filter(abgeschlossen_am__isnull=False).aggregate(
+        mittel=Avg(
+            ExpressionWrapper(
+                F("abgeschlossen_am") - F("erstellt_am"), output_field=DurationField()
+            )
+        )
+    )["mittel"]
+
+    return {
+        "offen_je_status": je_status,
+        "offen_gesamt": offen_gesamt,
+        "express_offen": express_offen,
+        "express_anteil": round(express_offen / offen_gesamt, 2) if offen_gesamt else 0.0,
+        "ueberfaellig": offene.filter(wunschtermin__lt=heute).count(),
+        "durchlaufzeit_tage": round(dauer.total_seconds() / 86400, 1) if dauer else None,
+    }
+

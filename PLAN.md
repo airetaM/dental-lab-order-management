@@ -30,7 +30,7 @@ Kästchen abgehakt sind.
 - [x] 2. **Datenmodell** – `Labor`, `Auftrag`, `StatusEreignis` mit Migrationen, Django-Admin zum Anschauen.
 - [x] 3. **Anmeldung im Backend** – Registrierung, Anmeldung, Abmeldung, eigenes Konto abfragen; Token-Auth; alle anderen `/api/`-Endpunkte nur für angemeldete Nutzer. Tests für Registrierung, doppelten Namen, falsches Passwort, Zugriff ohne Token.
 - [x] 4. **Fachlogik** – Statusübergänge und Validierung in `services.py`, Nummernvergabe, pytest dafür.
-- [ ] 5. **API** – Liste (Filter, Suche, Sortierung, Paginierung), Detail, Anlegen, Statuswechsel, Stammdaten, Kennzahlen. Tests für die wichtigsten Fälle.
+- [x] 5. **API** – Liste (Filter, Suche, Sortierung, Paginierung), Detail, Anlegen, Statuswechsel, Stammdaten, Kennzahlen. Tests für die wichtigsten Fälle.
 - [ ] 6. **Seed-Daten** – Management-Command mit ~12 Aufträgen über alle Status und einem Testkonto `demo` / `demo1234`, damit die Demo ohne Handarbeit etwas zeigt.
 - [ ] 7. **Frontend-Basis** – axios-Client mit Token-Header und einem Fehlerpfad, Typen zu den API-Antworten, Pinia-Stores für Sitzung und Aufträge.
 - [ ] 8. **Anmelde-Ansicht** – Anmelden und Registrieren umschaltbar, Feldfehler aus der API am Feld. Dazu der Button **„Demo-Zugang verwenden“**: trägt die Zugangsdaten des Testkontos ein und meldet direkt an.
