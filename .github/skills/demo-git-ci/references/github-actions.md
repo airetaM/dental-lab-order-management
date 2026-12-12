@@ -150,7 +150,7 @@ jobs:
 | Node-Version | `22`; bei Umstieg `setup-node` **und** `engines` in `package.json` anpassen |
 | TypeScript | `npm run build` fährt `vue-tsc`; der separate `type-check`-Schritt macht Typfehler früh sichtbar |
 | Python-Version | `3.12`; `python-version` in beiden Stellen (Workflow, README) gleich halten |
-| Postgres | Service-Container, Host ist `localhost` (nicht `db`) |
+| Postgres | Service-Container des Runners, Host ist `localhost` (nicht `db`) – CI nutzt kein Podman |
 | Cache | pip über `requirements-dev.txt`, npm über `package-lock.json` |
 | Secrets | keine nötig; Testwerte stehen als `env` im Workflow |
 | Status-Checks | Namen `Backend` und `Frontend` im Branch-Schutz auswählen |

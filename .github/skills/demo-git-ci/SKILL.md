@@ -20,7 +20,7 @@ Ziel: Verlauf und Pipeline sind selbst ein Arbeitsnachweis: nachvollziehbare Com
 
 ```bash
 git init -b main
-git add .gitignore README.md .env.example docker-compose.yml
+git add .gitignore README.md .env.example compose.yaml
 git commit -m "chore: Projektgerüst mit Doku und Compose angelegt"
 git remote add origin git@github.com:<user>/labor-queue.git
 git push -u origin main
@@ -158,6 +158,10 @@ git reflog                      # „wo war ich vorhin?"
 | Test grün lokal, rot in CI | Zeitzone, Locale, Reihenfolge | `USE_TZ`, `timezone.localdate()`, keine Reihenfolge-Annahmen |
 | Check bleibt „pending", Merge blockiert | Pfadfilter + Required Check | Pfadfilter entfernen oder Fallback-Job |
 | `Permission denied` beim Push | Remote per HTTPS ohne Token | SSH-Key oder PAT verwenden |
+| `docker: command not found` | Docker Desktop ist bewusst nicht im Einsatz | `podman machine start`, dann `podman compose up -d db` |
+| `Cannot connect to Podman` | Podman-Maschine läuft nicht | `podman machine start`, Verbindung mit `podman ps` prüfen |
+| `No such file: docker-compose.yml` | Compose-File heißt `compose.yaml` | `podman compose up -d db`, Podman findet den Namen selbst |
+| `external compose provider` fehlt | Weder `podman-compose` noch Compose-CLI installiert | `brew install podman-compose` |
 
 ## Fallstricke
 

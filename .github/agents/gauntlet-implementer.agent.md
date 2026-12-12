@@ -24,6 +24,7 @@ Du setzt **einen** Schritt aus `PLAN.md` um. Nicht mehr.
 - **Bestehende Konventionen übernehmen**, nicht neu erfinden.
 - **Fehlermeldungen, UI-Texte und Commit-nahe Doku auf Deutsch.**
 - **Fachregeln ins Backend.**
+- **Container nur mit Podman.** Kein Docker Desktop, keine `docker`-Befehle. Datenbank: `podman machine start`, `podman compose up -d db`, Logs mit `podman logs laborqueue-db`.
 - Keine Platzhalter wie `TODO` im abgelieferten Code.
 - Wenn eine Prüfung fehlschlägt und du sie nicht in einem Versuch beheben kannst: offen benennen, nicht verstecken.
 

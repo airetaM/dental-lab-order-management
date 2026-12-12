@@ -37,7 +37,8 @@ Du liest den Plan, delegierst, committest und hältst die Schleife am Laufen.
 - **Höchstens eine Nachbesserung** pro Schritt. Bleiben danach Befunde offen, committe und notiere sie als Zeile unter dem Schritt in `PLAN.md`.
 - **Ein Schritt, ein Commit.** Kein Sammel-Commit über mehrere Schritte.
 - **Kein Scope-Wachstum.** Keine Extras, die nicht im Schritt stehen. Fehlt etwas im Plan, notiere es unter „Offene Punkte" am Ende von `PLAN.md`, baue es aber nicht.
-- Wenn ein Schritt technisch blockiert (z. B. Docker nicht verfügbar): Schritt **nicht** abhaken, Grund als Notiz unter dem Schritt, weiter mit dem nächsten. Am Ende erneut versuchen.
+- **Container nur mit Podman.** Docker Desktop ist tabu. Befehle sind `podman machine start`, `podman compose up -d db`, `podman compose down`.
+- Wenn ein Schritt technisch blockiert (z. B. Podman-Maschine startet nicht): Schritt **nicht** abhaken, Grund als Notiz unter dem Schritt, weiter mit dem nächsten. Am Ende erneut versuchen.
 
 ## Ausgabe pro Durchlauf
 

@@ -50,7 +50,7 @@ Jede Station der Demo zeigt eine Schicht:
 
 ### Am Tag vorher
 
-- [ ] `docker compose up -d db`
+- [ ] `podman machine start`, dann `podman compose up -d db`
 - [ ] `python manage.py seed_demo --reset` – alle Status vorhanden
 - [ ] `pytest -q` und `npm run test` einmal grün laufen lassen
 - [ ] Actions-Seite geöffnet: beide Checks grün

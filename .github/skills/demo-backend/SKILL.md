@@ -398,6 +398,7 @@ Regeln für Tests:
 | N+1 bei `labor.name` | `select_related` |
 | Zahlen in Python aggregieren | DB-Aggregate |
 | `USE_TZ = False` | `True`, `timezone.localdate()` |
+| Lokale DB über Docker Desktop | Podman: `podman machine start`, `podman compose up -d db` |
 | Naive `datetime`-Vergleiche | `django.utils.timezone` |
 | `ValidationError` aus `django.core` in der View | DRF-`ValidationError` im Service |
 | Migrations nicht committen | Migration gehört zum Task |

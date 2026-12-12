@@ -12,18 +12,20 @@ Datenbank, Tests und CI.
 | Frontend-Tests | Vitest + @vue/test-utils + happy-dom |
 | Backend | Python 3.12, Django 5, Django REST Framework, PostgreSQL 16 |
 | Backend-Tests | pytest + pytest-django, ruff |
-| Lokale Datenbank | Docker Compose (nur Postgres) |
+| Lokale Datenbank | Podman 5 mit Postgres-Container |
 
 ## Starten
 
-Voraussetzungen: Python 3.12, Node.js 20+, Docker.
+Voraussetzungen: Python 3.12, Node.js 20+, Podman 5.
+Docker Desktop wird nicht verwendet.
 
 ```bash
 # 1. Konfiguration anlegen
 cp .env.example .env
 
-# 2. Datenbank starten
-docker compose up -d db
+# 2. Podman-Maschine starten (einmal pro Sitzung) und Datenbank hochfahren
+podman machine start
+podman compose up -d db
 
 # 3. Backend einrichten
 cd backend
@@ -40,6 +42,11 @@ npm run dev
 ```
 
 Das Backend läuft auf `http://localhost:8000`, das Frontend auf `http://localhost:5173`.
+
+Datenbank stoppen: `podman compose down`. Logs: `podman logs laborqueue-db`.
+
+`podman compose` reicht den Aufruf an einen Compose-Provider weiter (`podman-compose`
+oder die Compose-CLI). Fehlt beides: `brew install podman-compose`.
 
 ## Tests und Prüfungen
 

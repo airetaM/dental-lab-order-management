@@ -16,7 +16,7 @@ Für die Vorführung gibt es einen Testaccount und einen Button, der dessen Date
 | Backend | Python 3.12, Django 5, DRF, PostgreSQL 16 |
 | Backend-Tests | pytest + pytest-django, ruff |
 | CI | GitHub Actions (backend, frontend) |
-| Lokale DB | Docker Compose |
+| Lokale DB | Podman 5 (Podman Machine), Postgres im Container |
 
 ## Starten der Umsetzung
 
@@ -26,7 +26,7 @@ Kästchen abgehakt sind.
 
 ## Schritte
 
-- [x] 1. **Grundgerüst** – `docker-compose.yml` (nur Postgres), `backend/` (Django-Projekt + DRF), `frontend/` (Vite + Vue + TS), `.env.example`, `.gitignore`, README-Skelett. Beide Seiten starten leer.
+- [x] 1. **Grundgerüst** – `compose.yaml` (nur Postgres, über Podman), `backend/` (Django-Projekt + DRF), `frontend/` (Vite + Vue + TS), `.env.example`, `.gitignore`, README-Skelett. Beide Seiten starten leer.
 - [ ] 2. **Datenmodell** – `Labor`, `Auftrag`, `StatusEreignis` mit Migrationen, Django-Admin zum Anschauen.
 - [ ] 3. **Anmeldung im Backend** – Registrierung, Anmeldung, Abmeldung, eigenes Konto abfragen; Token-Auth; alle anderen `/api/`-Endpunkte nur für angemeldete Nutzer. Tests für Registrierung, doppelten Namen, falsches Passwort, Zugriff ohne Token.
 - [ ] 4. **Fachlogik** – Statusübergänge und Validierung in `services.py`, Nummernvergabe, pytest dafür.
@@ -42,7 +42,7 @@ Kästchen abgehakt sind.
 
 ## Fertig, wenn
 
-- `docker compose up -d db`, `migrate`, `seed_demo`, `runserver` und `npm run dev` laufen.
+- `podman machine start`, `podman compose up -d db`, `migrate`, `seed_demo`, `runserver` und `npm run dev` laufen.
 - Ohne Anmeldung zeigt die App die Anmelde-Ansicht, nicht die Queue.
 - Der Demo-Button meldet mit `demo` / `demo1234` an, ohne dass etwas getippt werden muss.
 - Registrierung mit neuem Namen funktioniert, ein zweiter Versuch mit demselben Namen wird verständlich abgelehnt.
@@ -57,4 +57,5 @@ Kästchen abgehakt sind.
 - **Fachregeln ins Backend**, nicht ins Frontend. Das Frontend zeigt nur, was die API liefert.
 - **Anmeldung:** Django-Nutzer mit Token, kein Rollenmodell. Testkonto `demo` / `demo1234`, angelegt vom Seed-Command und im README genannt. Die Zugangsdaten stehen an genau einer Stelle im Frontend (`src/config.ts`), damit der Demo-Button und der Seed nicht auseinanderlaufen.
 - **Keine echten Firmennamen**, keine personenbezogenen Daten in Seed-Daten.
+- **Container nur mit Podman.** Docker Desktop wird nicht verwendet, `docker`-Befehle gehören nicht ins Projekt. Compose läuft als `podman compose`; das Compose-File heißt `compose.yaml`.
 - Alles andere – Feldnamen, Endpunkte, Aussehen – entscheidet der Implementer.
