@@ -26,7 +26,7 @@ Kästchen abgehakt sind.
 
 ## Schritte
 
-- [ ] 1. **Grundgerüst** – `docker-compose.yml` (nur Postgres), `backend/` (Django-Projekt + DRF), `frontend/` (Vite + Vue + TS), `.env.example`, `.gitignore`, README-Skelett. Beide Seiten starten leer.
+- [x] 1. **Grundgerüst** – `docker-compose.yml` (nur Postgres), `backend/` (Django-Projekt + DRF), `frontend/` (Vite + Vue + TS), `.env.example`, `.gitignore`, README-Skelett. Beide Seiten starten leer.
 - [ ] 2. **Datenmodell** – `Labor`, `Auftrag`, `StatusEreignis` mit Migrationen, Django-Admin zum Anschauen.
 - [ ] 3. **Anmeldung im Backend** – Registrierung, Anmeldung, Abmeldung, eigenes Konto abfragen; Token-Auth; alle anderen `/api/`-Endpunkte nur für angemeldete Nutzer. Tests für Registrierung, doppelten Namen, falsches Passwort, Zugriff ohne Token.
 - [ ] 4. **Fachlogik** – Statusübergänge und Validierung in `services.py`, Nummernvergabe, pytest dafür.
