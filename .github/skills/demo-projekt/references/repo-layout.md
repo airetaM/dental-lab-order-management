@@ -40,15 +40,18 @@ LaborQueue/
 ├─ frontend/
 │  ├─ index.html
 │  ├─ package.json
-│  ├─ vite.config.js            # inkl. Vitest-Konfiguration
+│  ├─ vite.config.ts            # inkl. Vitest-Konfiguration
+│  ├─ tsconfig.json             # strict, Alias @/*
 │  ├─ eslint.config.js
 │  ├─ .env.example              # VITE_API_BASE_URL
 │  └─ src/
-│     ├─ main.js
+│     ├─ main.ts
 │     ├─ App.vue
-│     ├─ api/client.js
-│     ├─ api/auftraege.js
-│     ├─ stores/auftraege.js
+│     ├─ env.d.ts
+│     ├─ types/                 # auftraege.ts, labor.ts
+│     ├─ api/client.ts
+│     ├─ api/auftraege.ts
+│     ├─ stores/auftraege.ts
 │     ├─ components/
 │     │  ├─ KennzahlenLeiste.vue
 │     │  ├─ FilterLeiste.vue
@@ -59,7 +62,7 @@ LaborQueue/
 │     │  └─ AuftragFormular.vue
 │     ├─ styles/tokens.css
 │     ├─ styles/basis.css
-│     └─ utils/datum.js
+│     └─ utils/datum.ts
 ├─ doku/
 │  ├─ architektur.md
 │  ├─ prozesse.md
@@ -154,6 +157,7 @@ cp .env.example .env
 npm run dev        # http://localhost:5173
 npm run test       # Vitest, einmalig
 npm run test:watch
+npm run type-check # vue-tsc --noEmit
 npm run lint
 npm run build
 ```
@@ -172,6 +176,7 @@ htmlcov/
 # Node
 node_modules/
 dist/
+*.tsbuildinfo
 
 # Umgebung
 .env
@@ -191,9 +196,10 @@ dist/
 | Neues Feld/Modell | `models.py`, Migration, Serializer, ggf. `choices.py`, Doku |
 | Neuer Endpunkt | `views.py`, `urls.py`, `serializers.py`, Test, `api-kontrakt.md`, `doku/api.md` |
 | Neue Abfrage/Filter | `filters.py` + API-Test |
-| Neue UI-Komponente | `frontend/src/components/` + `*.spec.js` daneben |
-| Neue API-Funktion im Frontend | `frontend/src/api/auftraege.js` |
-| Neuer Zustand | `stores/auftraege.js` (nicht in Komponenten duplizieren) |
+| Neue UI-Komponente | `frontend/src/components/` + `*.spec.ts` daneben |
+| Neue API-Form | `frontend/src/types/` (spiegelt `api-kontrakt.md`) |
+| Neue API-Funktion im Frontend | `frontend/src/api/auftraege.ts` |
+| Neuer Zustand | `stores/auftraege.ts` (nicht in Komponenten duplizieren) |
 | Neue Demo-Daten | `management/commands/seed_demo.py` |
 | Neue Designvariable | `styles/tokens.css` (nicht hartkodiert im Bauteil) |
 | Grundsatzentscheidung | `doku/entscheidungen.md` |

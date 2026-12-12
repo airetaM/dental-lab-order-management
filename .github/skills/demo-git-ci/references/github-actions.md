@@ -111,6 +111,9 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Typprüfung
+        run: npm run type-check
+
       - name: Tests
         run: npm run test
 
@@ -130,6 +133,7 @@ jobs:
 ## Wie geprüft
 - [ ] `pytest` grün
 - [ ] `npm run test` grün
+- [ ] `npm run type-check` und `npm run build` grün
 - [ ] manuell im Browser geprüft (welcher Fall?)
 
 ## Kontrakt und Doku
@@ -144,6 +148,7 @@ jobs:
 | Thema | Vorgehen |
 |---|---|
 | Node-Version | `22`; bei Umstieg `setup-node` **und** `engines` in `package.json` anpassen |
+| TypeScript | `npm run build` fährt `vue-tsc`; der separate `type-check`-Schritt macht Typfehler früh sichtbar |
 | Python-Version | `3.12`; `python-version` in beiden Stellen (Workflow, README) gleich halten |
 | Postgres | Service-Container, Host ist `localhost` (nicht `db`) |
 | Cache | pip über `requirements-dev.txt`, npm über `package-lock.json` |

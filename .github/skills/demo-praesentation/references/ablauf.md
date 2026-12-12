@@ -25,7 +25,7 @@ Ziel: drei Geschichten zeigen, nicht das ganze Tool. Jede Geschichte beantwortet
 
 | Zeit | Zeigen | Sagen | Beweist |
 |---|---|---|---|
-| 0:00–0:40 | Repo-README, dann Queue | „Ein Ausschnitt aus der Auftragsabwicklung: Labore bestellen Halbzeuge, ich führe den Auftrag durch die Fertigung. Vue 3 mit Pinia im Frontend, Django mit DRF und PostgreSQL im Backend, Tests mit Vitest und pytest, CI über GitHub Actions." | Überblick, Stack, Domäne |
+| 0:00–0:40 | Repo-README, dann Queue | „Ein Ausschnitt aus der Auftragsabwicklung: Labore bestellen Halbzeuge, ich führe den Auftrag durch die Fertigung. Vue 3 mit TypeScript und Pinia im Frontend, axios gegen eine DRF-API auf PostgreSQL, Tests mit Vitest und pytest, CI über GitHub Actions." | Überblick, Stack, Domäne |
 | 0:40–1:40 | Filter setzen: Status „Geprüft", Suche „36", Sortierung Wunschtermin | „Filter und Suche laufen über Query-Parameter, nicht im Browser – im Netzwerk-Tab sieht man die Anfrage. Die Statuslabels kommen aus der API, damit ich sie nicht doppelt pflege." | REST, serverseitige Abfragen, State-Management |
 | 1:40–2:40 | Auftrag öffnen → „In Fertigung" → Verlauf zeigt neues Ereignis → in der Konsole die Logzeile | „Jeder Wechsel wird transaktional geprüft und als Ereignis gespeichert – das ist die Andeutung von Rückverfolgbarkeit, wie sie in der Branche gefordert ist. Die Logzeile daneben ist das, was der Support später liest." | Fachlogik, Transaktion, Logging/Support |
 | 2:40–3:30 | Neues Formular: Teleskop + Hybrid, Mundsituation leer → absenden → Feldfehler | „Die Regel sitzt im Backend: Teleskoparbeiten brauchen die Mundsituation, weil das Primärteil daraus berechnet wird. Das Frontend zeigt nur die Meldung an." | Domänenwissen, Validierung, Fehlerbehandlung |

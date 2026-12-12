@@ -102,13 +102,14 @@ Zwei Workflows, zwei Status-Checks, keine Pfadfilter (siehe Fallstricke):
 | Datei | Prüft | Dienst |
 |---|---|---|
 | `.github/workflows/backend.yml` | ruff, `makemigrations --check`, pytest | Postgres-16-Service |
-| `.github/workflows/frontend.yml` | ESLint, Vitest, `vite build` | – |
+| `.github/workflows/frontend.yml` | ESLint, Vue-Typprüfung (vue-tsc), Vitest, Build | – |
 
 Vollständige Dateien: [GitHub-Actions-Workflows](./references/github-actions.md).
 
 Grundregeln:
 
 - Runner `ubuntu-latest`, Python `3.12`, Node `22`
+- Frontend: `npm run type-check` **vor** dem Build; `npm run build` fährt `vue-tsc` erneut – doppelt ist Absicht, weil der Schritt den Fehler klarer benennt
 - Caching über `setup-python`/`setup-node` mit Lockfile-Pfad
 - Keine Secrets nötig; Testwerte direkt als `env`
 - Jobs heißen `Backend` und `Frontend` (so erscheinen sie als Checks)
@@ -152,6 +153,8 @@ git reflog                      # „wo war ich vorhin?"
 | `Migrations for 'auftraege'` bei `--check` | Migration fehlt | `makemigrations` lokal, committen |
 | `npm ci` scheitert: kein Lockfile | `package-lock.json` nicht committet | Lockfile einchecken, nach Dependency-Änderung aktualisieren |
 | `vitest: not found` | Dev-Dependencies nicht installiert | `npm ci` installiert sie; `NODE_ENV` nicht auf production setzen |
+| `error TS…` im Frontend-Job | Typfehler oder fehlende API-Form | lokal `npm run type-check`, Typ in `src/types/` ergänzen |
+| `Cannot find module '@/…'` | Alias fehlt in `tsconfig.json` **oder** `vite.config.ts` | Beide Stellen pflegen |
 | Test grün lokal, rot in CI | Zeitzone, Locale, Reihenfolge | `USE_TZ`, `timezone.localdate()`, keine Reihenfolge-Annahmen |
 | Check bleibt „pending", Merge blockiert | Pfadfilter + Required Check | Pfadfilter entfernen oder Fallback-Job |
 | `Permission denied` beim Push | Remote per HTTPS ohne Token | SSH-Key oder PAT verwenden |

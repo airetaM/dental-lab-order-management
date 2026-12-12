@@ -1,17 +1,18 @@
 ---
 name: demo-frontend
-description: 'Frontend-Konventionen des Demo-Tools: Vue 3 mit Composition API und <script setup>, Pinia-Store, zentraler API-Client, reines CSS mit Tokens, Tests mit Vitest und @vue/test-utils. USE FOR: Komponenten bauen oder ändern, Store und Datenfluss anpassen, API-Aufrufe einbauen, Fehler- und Ladezustände gestalten, CSS/Responsive/A11y, Vitest-Tests schreiben oder reparieren, Frontend-Lint und Build. DO NOT USE FOR: Django-Modelle, Endpunkte oder pytest (demo-backend), API-Formate festlegen (demo-projekt/references/api-kontrakt.md), Projektumfang und Definition of Done allgemein (demo-projekt), Git/CI (demo-git-ci).'
+description: 'Frontend-Konventionen des Demo-Tools: Vue 3 mit Composition API und <script setup lang="ts">, TypeScript (strict), Pinia-Store, axios mit zentralem API-Client und typisierten Endpunkten, reines CSS mit Tokens, Tests mit Vitest und @vue/test-utils. USE FOR: Komponenten bauen oder ändern, Typen für API-Daten pflegen, Store und Datenfluss anpassen, axios-Aufrufe einbauen, Fehler- und Ladezustände gestalten, CSS/Responsive/A11y, Vitest-Tests schreiben oder reparieren, Typprüfung (vue-tsc), Frontend-Lint und Build. DO NOT USE FOR: Django-Modelle, Endpunkte oder pytest (demo-backend), API-Formate festlegen (demo-projekt/references/api-kontrakt.md), Projektumfang und Definition of Done allgemein (demo-projekt), Git/CI (demo-git-ci).'
 argument-hint: 'Vue-Komponente, Store, Styling oder Vitest-Test im Demo-Frontend'
 ---
 
-# Frontend – Vue 3, Pinia, CSS, Vitest
+# Frontend – Vue 3 mit TypeScript, Pinia, axios, CSS, Vitest
 
 ## Wann diese Skill verwenden
 
 - Neue Sicht, Komponente oder Interaktion im Demo-Tool
+- Typen für API-Daten pflegen (`src/types/`)
 - Store, API-Client, Lade-/Fehlerzustände
 - CSS, Responsive, Barrierefreiheit
-- Vitest-Tests, Lint- oder Build-Fehler
+- Vitest-Tests, Typprüfung, Lint- oder Build-Fehler
 
 **Nicht** hierfür: Backend-Endpunkte und Fachregeln (→ `demo-backend`), Kontrakt ändern (→ `demo-projekt`), CI-Workflow (→ `demo-git-ci`).
 
@@ -24,31 +25,78 @@ argument-hint: 'Vue-Komponente, Store, Styling oder Vitest-Test im Demo-Frontend
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vue-tsc --noEmit && vite build",
+    "type-check": "vue-tsc --noEmit",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "eslint ."
   },
   "dependencies": {
+    "axios": "^1.7.0",
     "pinia": "^3.0.0",
     "vue": "^3.5.0"
   },
   "devDependencies": {
+    "@eslint/js": "^9.0.0",
+    "@types/node": "^22.0.0",
     "@vitejs/plugin-vue": "^6.0.0",
     "@vue/test-utils": "^2.4.0",
     "eslint": "^9.0.0",
     "eslint-plugin-vue": "^10.0.0",
     "happy-dom": "^18.0.0",
+    "typescript": "^5.7.0",
+    "typescript-eslint": "^8.0.0",
     "vite": "^7.0.0",
-    "vitest": "^3.0.0"
+    "vitest": "^3.0.0",
+    "vue-tsc": "^2.2.0"
   }
 }
 ```
 
-`vite.config.js` – ein File für Build und Tests:
+`tsconfig.json` – strict, Pfad-Alias, kein Emit (Vite baut):
 
-```js
+```json
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "verbatimModuleSyntax": true,
+    "jsx": "preserve",
+    "types": ["vite/client"],
+    "baseUrl": ".",
+    "paths": { "@/*": ["./src/*"] },
+    "noEmit": true,
+    "skipLibCheck": true
+  },
+  "include": ["src/**/*.ts", "src/**/*.d.ts", "src/**/*.vue", "vite.config.ts"],
+  "exclude": ["node_modules", "dist"]
+}
+```
+
+`src/env.d.ts` – Typen für `.vue`-Importe und Env:
+
+```ts
+/// <reference types="vite/client" />
+
+declare module '*.vue' {
+  import type { DefineComponent } from 'vue'
+  const komponente: DefineComponent<Record<string, unknown>, Record<string, unknown>, unknown>
+  export default komponente
+}
+
+interface ImportMetaEnv {
+  readonly VITE_API_BASE_URL?: string
+}
+```
+
+`vite.config.ts` – ein File für Build und Tests:
+
+```ts
 import { fileURLToPath, URL } from 'node:url'
 import { defineConfig } from 'vitest/config'
 import vue from '@vitejs/plugin-vue'
@@ -60,57 +108,154 @@ export default defineConfig({
   test: {
     environment: 'happy-dom',
     globals: true,
-    setupFiles: ['./src/test/setup.js'],
+    setupFiles: ['./src/test/setup.ts'],
   },
 })
 ```
 
-**Kein** TypeScript, **kein** Router, **kein** UI-Framework, **kein** axios, **kein** i18n-Paket. Wenn eines davon nötig erscheint: erst Scope prüfen (`demo-projekt`), sonst ablehnen.
+`eslint.config.js` – Flat Config, TypeScript und Vue in einer Datei:
+
+```js
+import js from '@eslint/js'
+import pluginVue from 'eslint-plugin-vue'
+import tseslint from 'typescript-eslint'
+
+export default tseslint.config(
+  js.configs.recommended,
+  ...tseslint.configs.recommended,
+  ...pluginVue.configs['flat/recommended'],
+  {
+    files: ['**/*.vue'],
+    languageOptions: { parserOptions: { parser: tseslint.parser } },
+  },
+  { ignores: ['dist/**', 'coverage/**'] },
+)
+```
+
+**Kein** Router, **kein** UI-Component-Framework, **kein** i18n-Paket. `axios` ist gesetzt – kein `fetch` in Anwendungscode. Wenn eines der Verbote nötig erscheint: erst Scope prüfen (`demo-projekt`), sonst ablehnen.
+
+## Typen
+
+`src/types/` ist die **einzige** Stelle, an der API-Formen als Typ stehen. Sie spiegeln `api-kontrakt.md`.
+
+```ts
+// src/types/auftraege.ts
+export type Status = 'eingegangen' | 'geprueft' | 'in_fertigung' | 'nacharbeit' | 'versandt' | 'abgeschlossen' | 'storniert'
+
+export interface Wahl { wert: string; anzeige: string }
+
+export interface LaborKurz { id: number; name: string; kundennummer: string }
+
+export interface StatusEreignis {
+  von_status: Status | null
+  nach_status: Status
+  kommentar: string
+  erstellt_am: string
+}
+
+export interface Auftrag {
+  auftragsnummer: string
+  labor: LaborKurz
+  indikation: string
+  indikation_anzeige: string
+  material: string
+  material_anzeige: string
+  verfahren: string
+  verfahren_anzeige: string
+  stl_mundsituation: string
+  stl_konstruktion: string
+  zahnhilfe: string
+  angulation_grad: number | null
+  prioritaet: 'normal' | 'express'
+  wunschtermin: string
+  status: Status
+  status_anzeige: string
+  kommentar: string
+  erstellt_am: string
+  geaendert_am: string
+  ereignisse?: StatusEreignis[]
+}
+
+export interface AuftragFilter {
+  status: Status[]
+  verfahren: string
+  material?: string
+  indikation?: string
+  prioritaet?: string
+  labor: string
+  suche: string
+  ordering: string
+}
+
+export interface Paginiert<T> { count: number; next: string | null; previous: string | null; results: T[] }
+
+export interface Kennzahlen {
+  offen_je_status: Record<string, number>
+  offen_gesamt: number
+  express_anteil: number
+  ueberfaellig: number
+  durchlaufzeit_tage: number | null
+}
+
+export interface Meta {
+  indikationen: Wahl[]
+  materialien: Wahl[]
+  verfahren: Wahl[]
+  status: Wahl[]
+  uebergaenge: Record<string, string[]>
+}
+```
+
+Regeln: `type` für Unionen, `interface` für Objekte; `import type` verwenden (`verbatimModuleSyntax`); keine `any`, im Zweifel `unknown` plus Prüfung; keine Typen in Komponenten duplizieren.
 
 ## Datenfluss (verbindlich)
 
 ```
 App.vue
   └─ KennzahlenLeiste / FilterLeiste / AuftragTabelle / AuftragDetail / AuftragFormular
-        └─ stores/auftraege.js         (Zustand + Aktionen, keine DOM-Kenntnis)
-              └─ api/auftraege.js      (Endpunkte, Query-Bau)
-                    └─ api/client.js   (fetch, Fehler-Normalisierung)
+        └─ stores/auftraege.ts        (Zustand + Aktionen, keine DOM-Kenntnis)
+              └─ api/auftraege.ts     (Endpunkte, Query-Bau, typisierte Rückgaben)
+                    └─ api/client.ts  (axios-Instanz, Fehler-Normalisierung)
+                          └─ types/   (API-Formen)
 ```
 
 Regeln:
 
-1. **Kein `fetch` in Komponenten.** Immer über den Store.
+1. **Kein `axios`/`fetch` in Komponenten.** Immer über den Store.
 2. **Store kennt keine Komponenten.** Keine Refs auf DOM, keine Events.
-3. **API-Modul kennt keine UI.** Nur Pfade, Parameter, Datenformen.
+3. **API-Modul kennt keine UI.** Nur Pfade, Parameter, typisierte Datenformen.
 4. **Server filtert.** Filter, Suche, Sortierung als Query-Parameter – nicht im Client nachfiltern.
 5. **Backend entscheidet über Statusübergänge.** Die UI nutzt `meta.uebergaenge`, um Buttons zu deaktivieren, baut die Logik aber nicht nach.
+6. **Antworttypen kommen aus `types/`**, nicht aus `any` und nicht aus dem Store abgeleitet.
 
-## API-Client
+## API-Client (axios)
 
-Ein `anfrage()`-Helper, ein Fehlertyp, eine Basis-URL:
+Eine `axios`-Instanz, ein Fehlertyp, eine Basis-URL:
 
-- Basis aus `VITE_API_BASE_URL`, Fallback `http://localhost:8000/api`
-- Nicht-OK-Antworten werden zu `ApiFehler { status, message, felder }`
+- Basis aus `VITE_API_BASE_URL`, Fallback `http://localhost:8000/api`, Timeout 10 s
+- `anfrage<T>()` ist der einzige Exportweg: `axios`-Fehler werden zu `ApiFehler { status, message, felder }`
 - `felder` enthält DRF-Feldfehler als `{ feldname: "Text mit Leerzeichen getrennt" }`
 - `detail` wird zur allgemeinen Meldung; Netzwerkfehler bekommen „Der Server ist nicht erreichbar."
-- Kein Retry, kein Timeout-Trick – Demo bleibt ehrlich
+- Interceptor **nur** für Header/Timeout – keine Fehlerlogik verstecken
+- Kein Retry, keine automatische Wiederholung – Demo bleibt ehrlich
 
 Vorlage: [Komponenten- und Datenmuster](./references/komponenten-muster.md#api-client).
 
 ## Store (Pinia, Setup-Style)
 
-Ein Store `useAuftraegeStore` mit:
+Ein Store `useAuftraegeStore` mit typisiertem Zustand:
 
-| Teil | Inhalt |
+| Teil | Typ / Inhalt |
 |---|---|
-| Zustand | `auftraege`, `gesamt`, `ausgewaehlt`, `kennzahlen`, `meta` |
-| Filter | `status` (Array), `verfahren`, `labor`, `suche`, `ordering` |
-| Zustand der Anfrage | `laden`, `fehler`, `feldFehler` |
-| Aktionen | `ladeAuftraege()`, `ladeDetail(nr)`, `wechsleStatus(nr, status, kommentar)`, `ladeMeta()`, `ladeKennzahlen()`, `zuruecksetzen()` |
+| Zustand | `auftraege: Ref<Auftrag[]>`, `gesamt: Ref<number>`, `ausgewaehlt: Ref<Auftrag \| null>`, `kennzahlen: Ref<Kennzahlen \| null>`, `meta: Ref<Meta \| null>` |
+| Filter | `status: Status[]`, `verfahren`, `labor`, `suche`, `ordering` (als `reactive<AuftragFilter>`) |
+| Zustand der Anfrage | `laden: Ref<boolean>`, `fehler: Ref<string>`, `feldFehler: Ref<Record<string, string>>` |
+| Aktionen | `ladeAuftraege()`, `ladeDetail(nr: string)`, `wechsleStatus(...)`, `ladeMeta()`, `ladeKennzahlen()`, `zuruecksetzen()` |
 | Getter | `hatAuftraege`, `istLeer`, `offeneAnzahl` |
 
 - Jede Aktion setzt `laden` am Anfang und im `finally` zurück.
 - Fehler werden **im Store** gesetzt, nicht geworfen – Komponenten rendern nur.
+- `catch (e: unknown)` und dann `fehlerUebernehmen(e)`; kein `catch (e: any)`.
 - Nach einem Statuswechsel: Detail neu laden, Liste und Kennzahlen aktualisieren.
 - Filteränderung löst `ladeAuftraege()` aus, aber entprellt (300 ms) für die Suche.
 
@@ -128,7 +273,8 @@ Ein Store `useAuftraegeStore` mit:
 
 Konventionen:
 
-- `<script setup>` + `defineProps` mit Validierung, `defineEmits` deklariert
+- `<script setup lang="ts">` – **immer** mit `lang="ts"`
+- Props und Events als Typen: `defineProps<{ ... }>()` bzw. `defineEmits<{ auswaehlen: [nr: string] }>()`; `withDefaults` für optionale Werte
 - Props rein lesen, nie mutieren; Zustandsänderung über Events
 - Deutsche Komponentennamen (PascalCase), Dateiname = Komponentenname
 - Keine Logik in Templates, die man testen müsste (Formatierung in `utils/`)
@@ -175,29 +321,33 @@ Prinzip: **Verhalten testen, nicht Markup.** Keine Snapshots, keine CSS-Assertio
 
 | Test | Prüft |
 |---|---|
-| `api/auftraege.spec.js` | Query-String wird korrekt gebaut (Filter, Suche, ordering) |
-| `stores/auftraege.spec.js` | Laden füllt Liste, Fehler setzt `fehler`, Statuswechsel lädt neu, Filter-Reset |
-| `components/StatusBadge.spec.js` | Label und `data-status` |
-| `components/AuftragTabelle.spec.js` | Zeilen, Auswahl-Event, Leerzustand |
-| `components/AuftragFormular.spec.js` | Feldfehler sichtbar, bei `laden` wird kein zweites Event gesendet |
-| `utils/datum.spec.js` | Formatierung, ungültiger Wert |
+| `api/auftraege.spec.ts` | Query-String wird korrekt gebaut (Filter, Suche, ordering) |
+| `api/client.spec.ts` | `axios`-Fehler wird zu `ApiFehler` mit `felder`; Netzwerkfehler ergibt Status 0 |
+| `stores/auftraege.spec.ts` | Laden füllt Liste, Fehler setzt `fehler`, Statuswechsel lädt neu, Filter-Reset |
+| `components/StatusBadge.spec.ts` | Label und `data-status` |
+| `components/AuftragTabelle.spec.ts` | Zeilen, Auswahl-Event, Leerzustand |
+| `components/AuftragFormular.spec.ts` | Feldfehler sichtbar, bei `laden` wird kein zweites Event gesendet |
+| `utils/datum.spec.ts` | Formatierung, ungültiger Wert |
 
 Muster:
 
 - `setActivePinia(createPinia())` in `beforeEach`
-- API-Modul mocken: `vi.mock('@/api/auftraege.js')`
+- API-Modul mocken: `vi.mock('@/api/auftraege')`, dann `vi.mocked(api.ladeAuftraege).mockResolvedValue(...)` – typisiert, kein Cast auf `any`
+- `axios` nur im Client-Test mocken (`vi.mock('axios')`), nie in Komponententests
 - Nach Promise-Auflösung `await flushPromises()`
 - `mount` mit `global: { stubs: { StatusBadge: true } }`, wenn nur die Tabelle interessiert
+- Testdaten über eine Factory (`macheAuftrag(teil?: Partial<Auftrag>): Auftrag`), damit neue Pflichtfelder nur an einer Stelle nachgezogen werden
 - Ein Test pro Regel/Verhalten, Testname auf Deutsch beschreibt das Verhalten
 
 ## Definition of Done (Frontend)
 
 - [ ] Laden, Leer, Fehler und Erfolg sichtbar umgesetzt
-- [ ] Keine API-Logik in Komponenten
+- [ ] Keine API-Logik in Komponenten, kein `axios` außerhalb von `api/`
+- [ ] Alle neuen API-Formen als Typ in `types/`, kein `any` im Diff
 - [ ] Alles über Tokens gestylt, responsiv geprüft (375 px und 1280 px)
 - [ ] Tastaturbedienung und Fokus sichtbar
 - [ ] Neue Logik hat einen Vitest-Test; `npm run test` grün
-- [ ] `npm run build` und `npm run lint` grün
+- [ ] `npm run type-check`, `npm run build` und `npm run lint` grün
 - [ ] Kontrakt eingehalten (Felder exakt wie in `api-kontrakt.md`)
 
 ## Fallstricke
@@ -207,10 +357,15 @@ Muster:
 | Im Client filtern | Query-Parameter an die API |
 | Übergangslogik im Frontend | `meta.uebergaenge` vom Backend |
 | Statuslabels doppelt pflegen | `status_anzeige` aus der API |
-| `fetch` in drei Komponenten | Zentraler Client |
+| `axios` in drei Komponenten | Zentraler Client mit `anfrage<T>()` |
+| `any` als Typ für Antworten | Interface in `types/` |
+| `ref({})` ohne Typparameter | `ref<Auftrag \| null>(null)` |
+| `catch (e)` und `e.message` | `catch (e: unknown)` + `instanceof ApiFehler` |
+| Props per `defineProps({...})` ohne Typen | `defineProps<{ ... }>()` |
 | Fehler nur in die Konsole | Sichtbare Meldung im UI |
 | Farben hartkodiert | `tokens.css` |
 | `props` mutieren | Events zum Store |
 | Vite-Proxy statt `VITE_API_BASE_URL` | Eine Quelle, dokumentiert |
 | Snapshot-Tests als Abdeckung | Gezielte Verhaltens-Assertions |
-| `JSON.parse` ohne Fehlerbehandlung | Client normalisiert Fehlerkörper |
+| Fehlerkörper ungeprüft weitergeben | Client normalisiert `axios`-Fehler |
+| `axios` global konfigurieren | Instanz im Client-Modul |

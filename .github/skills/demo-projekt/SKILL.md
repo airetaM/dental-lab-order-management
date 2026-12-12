@@ -24,8 +24,8 @@ Leitsatz: **Nicht Feature-Vollständigkeit, sondern belegbare Arbeitsweise.** Li
 
 | Anforderung | Beleg im Tool |
 |---|---|
-| JavaScript (ES6+), Vue.js, HTML5, CSS | Vue-3-Oberfläche mit Filterleiste, Tabelle, Detailpanel, eigenem CSS |
-| State-Management, API-Integration | Pinia-Store, zentraler API-Client, Ladefehler- und Fehlerzustände |
+| TypeScript (strict), Vue 3, HTML5, CSS | Typisierte Komponenten (`<script setup lang="ts">`), `types/` als einzige Quelle für API-Formen, eigenes CSS |
+| State-Management, API-Integration | Pinia-Store mit typisiertem Zustand, axios-Instanz mit zentralem `anfrage<T>()` |
 | Python 3, Django, REST-Endpunkte | DRF-API mit Serializern, Filtern, Paginierung, Fachlogik in Services |
 | PostgreSQL, Datenbank-Abfragen | Echtes Postgres-Schema mit Migrationen, Indizes, Aggregation für Kennzahlen |
 | Unit-Tests (Vitest, Jest, pytest) | pytest für Regeln/Übergänge/API, Vitest für Store und Komponenten |
@@ -38,8 +38,9 @@ Leitsatz: **Nicht Feature-Vollständigkeit, sondern belegbare Arbeitsweise.** Li
 | Ebene | Technologie | Version | Warum |
 |---|---|---|---|
 | Frontend | Vue 3 + Vite | Vue 3.5, Vite 7 | Standard-Setup für Vue 3, schneller Dev-Server |
-| Sprache Frontend | JavaScript (ES6+), kein TypeScript | — | Kleinster Umfang, keine zusätzliche Build-Stufe |
+| Sprache Frontend | TypeScript (strict) | TS 5.7, vue-tsc 2.2 | Typen als Vertrag zum API-Kontrakt, Fehler vor dem Browser |
 | State | Pinia | 3.x | Offizieller Store für Vue 3, klarer Datenfluss |
+| HTTP | axios | 1.7 | Instanz mit Basis-URL/Timeout, zentraler Fehlerpfad |
 | Styling | reines CSS, eigene Tokens | — | Kein Framework verdeckt die CSS-Arbeit |
 | Frontend-Tests | Vitest + @vue/test-utils + happy-dom | Vitest 3.x | Vite-nativ, eine Konfiguration für Build und Tests |
 | Backend | Python 3 + Django + DRF | Python 3.12, Django 5.2, DRF 3.16 | ORM, Migrationen und Admin passen zum Datenmodell |
@@ -80,7 +81,7 @@ Versionen sind Startwerte. Wenn eine neuere Version installiert wird: hier nachz
 | Echte STL-Verarbeitung, CAM, Maschinenanbindung | Nicht leistbar und nicht nötig | „STL ist nur Metadatum (Dateiname, Pflichtfeld); Verarbeitung wäre der nächste Schritt." |
 | Preise, Rechnungen, E-Rechnung | Anderes Themenfeld | „E-Rechnung wäre ein eigenes Projekt und gehört nicht in diese Demo." |
 | Celery, Redis, Websockets, Docker-Deployment | Für die Demo ohne Nutzen | „Bewusst weggelassen: ein Prozess, ein Container, keine Hintergrundjobs." |
-| TypeScript, UI-Framework, i18n | Verdeckt die eigene Umsetzung | „Reines CSS und JS, damit die Umsetzung selbst sichtbar ist." |
+| TypeScript, UI-Component-Framework, i18n | Verdeckt die eigene Umsetzung | „Reines CSS und eigenes Komponenten-Set, damit die Umsetzung selbst sichtbar ist." |
 | Vier-Augen-Freigabe, Chargenverwaltung | Regulatorik-Umfang | „Rückverfolgbarkeit ist als Ereignisprotokoll angedeutet, nicht vollständig." |
 
 ## Repo-Layout (Soll)
@@ -110,14 +111,16 @@ LaborQueue/
 │     ├─ management/commands/seed_demo.py
 │     └─ tests/               # test_regeln.py, test_api.py, test_kennzahlen.py
 ├─ frontend/
-│  ├─ index.html, vite.config.js, package.json
+│  ├─ index.html, vite.config.ts, tsconfig.json, package.json
 │  └─ src/
-│     ├─ main.js, App.vue
-│     ├─ api/                 # client.js, auftraege.js
-│     ├─ stores/auftraege.js
+│     ├─ main.ts, App.vue
+│     ├─ env.d.ts
+│     ├─ types/               # auftraege.ts, labor.ts (API-Formen)
+│     ├─ api/                 # client.ts (axios), auftraege.ts
+│     ├─ stores/auftraege.ts
 │     ├─ components/          # AuftragTabelle.vue, StatusBadge.vue, ...
 │     ├─ styles/              # tokens.css, basis.css
-│     └─ utils/               # datum.js, formate.js
+│     └─ utils/               # datum.ts, formate.ts
 ├─ doku/
 │  ├─ architektur.md
 │  ├─ prozesse.md             # Ablauf + bekannte Probleme (Support-Bezug)
@@ -146,6 +149,7 @@ Details, Befehle und Umgebungsvariablen: [repo-layout](./references/repo-layout.
 | Frontend-Dev | `npm run dev` (Port 5173) | `frontend/` |
 | Frontend-Tests | `npm run test` | `frontend/` |
 | Lint | `ruff check .` / `npm run lint` | `backend/` / `frontend/` |
+| Typprüfung | `npm run type-check` | `frontend/` |
 | Build prüfen | `npm run build` | `frontend/` |
 
 ## Domäne in 60 Sekunden
@@ -175,6 +179,8 @@ Endpunkte und Datenformate: [API-Kontrakt](./references/api-kontrakt.md).
 | Ereignisprotokoll statt nur Statusfeld | Rückverfolgbarkeit ist in der Branche Pflicht | „Jeder Wechsel wird mit Zeitpunkt und Kommentar gespeichert – wie eine Freigabehistorie." |
 | Kein Router, keine Auth | Kleiner Umfang, klarer Ablauf | „Bewusst weggelassen, um den Kern in fünf Minuten zeigen zu können." |
 | Vitest statt Jest | Vite-nativ, weniger Konfiguration | „Eine Konfiguration für Build und Tests, weniger bewegliche Teile." |
+| TypeScript strict statt JavaScript | API-Kontrakt wird beim Kompilieren geprüft | „Der Kontrakt steht als Typ im Code, Fehler fallen vor dem Browser auf." |
+| axios statt `fetch` | Instanz mit Basis-URL/Timeout, ein Fehlerpfad | „Eine Stelle für URL, Timeout und Fehlerübersetzung." |
 | `todo.md` ist Checkliste, nicht Spezifikation | Es sammelt Techniken, nicht das Design | — |
 
 ## Definition of Done
@@ -184,6 +190,7 @@ Ein Task ist fertig, wenn **alle** Punkte zutreffen:
 - [ ] Verhalten implementiert, kein `TODO`/`FIXME` im Diff
 - [ ] Domänenregel im Service, nicht im View; Fehlermeldung auf Deutsch und verständlich
 - [ ] Mindestens ein Test, der ohne die Änderung fehlschlägt; `pytest` und `npm run test` grün
+- [ ] `npm run type-check` ohne Fehler, kein `any` im Diff
 - [ ] API-Änderung: [api-kontrakt.md](./references/api-kontrakt.md) und `doku/api.md` nachgezogen
 - [ ] Entscheidung mit Tragweite: Eintrag in `doku/entscheidungen.md`
 - [ ] Prozess-/Supportrelevanz: `doku/prozesse.md` ergänzt (Fehlerbild, Logzeile)
@@ -231,6 +238,7 @@ Nie eine Vereinfachung oder Annahme als belegten Fakt darstellen.
 | `todo.md` als Projektplan lesen | Es ist eine Technik-Checkliste |
 | Echte Firmennamen als Demo-Labore | Fiktive Labore verwenden |
 | Regeln in Serializer verstecken | Service ist die einzige Quelle der Regel |
+| API-Form im Frontend doppelt definieren | Typen in `frontend/src/types/` spiegeln `api-kontrakt.md` |
 | Migrations nicht committen | Migration gehört zum Task |
 
 ## Prüfskript

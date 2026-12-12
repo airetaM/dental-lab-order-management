@@ -18,6 +18,7 @@ htmlcov/
 node_modules/
 dist/
 .vite/
+*.tsbuildinfo
 npm-debug.log*
 
 # Lokale Recherche und Projekt-Doku bleiben unversioniert

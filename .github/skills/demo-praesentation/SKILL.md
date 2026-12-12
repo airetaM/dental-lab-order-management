@@ -23,7 +23,7 @@ Ziel: In wenigen Minuten zeigen, **wie** das Tool gebaut ist – nicht, wie viel
 | Zeigt | Zeigt nicht |
 |---|---|
 | Eine Idee bis zum lauffähigen Stand bringen | Produktionsreife |
-| Vue 3, Composition API, Pinia, eigenes CSS | Tiefe Framework-Erfahrung über dieses Projekt hinaus |
+| Vue 3, TypeScript (strict), Composition API, Pinia, axios, eigenes CSS | Tiefe Framework-Erfahrung über dieses Projekt hinaus |
 | Django, DRF, PostgreSQL, Migrationen | Betriebserfahrung in einem Team |
 | Fachregeln testen (pytest), UI testen (Vitest) | Hohe Testabdeckung einer großen Codebasis |
 | Git-Workflow, PR, CI mit Postgres-Service | Mehrjährige Review-Erfahrung |
@@ -38,7 +38,7 @@ Jede Station der Demo zeigt eine Schicht:
 | Station | Schicht | Aussage |
 |---|---|---|
 | Queue filtern | HTTP/REST, serverseitige Abfrage | „Filter laufen als Query-Parameter, nicht im Browser." |
-| Detail öffnen | State-Management | „Ein Store, ein API-Client, keine verstreuten Aufrufe." |
+| Detail öffnen | State-Management, Typen | „Ein Store, ein typisierter API-Client, keine verstreuten Aufrufe." |
 | Status wechseln | Fachlogik, Transaktion, Logging | „Die Regel sitzt im Service, jeder Wechsel wird protokolliert." |
 | Formular absenden | Validierung | „Fehler kommen vom Backend, die UI zeigt sie am Feld." |
 | Kennzahlen ansehen | Datenbank-Aggregat | „Zahlen sind ein Aggregat, kein Client-Zähler." |

@@ -1,16 +1,133 @@
 # Komponenten- und Datenmuster
 
-Vorlagen zum Kopieren und Anpassen. Alle Pfade relativ zu `frontend/src/`.
+Vorlagen zum Kopieren und Anpassen. Alle Pfade relativ zu `frontend/src/`. Alle Beispiele sind TypeScript (strict) und nutzen axios.
+
+## Typen
+
+`types/auftraege.ts` (Auszug – die vollständige Liste steht in `demo-frontend/SKILL.md`):
+
+```ts
+export type Status =
+  | 'eingegangen'
+  | 'geprueft'
+  | 'in_fertigung'
+  | 'nacharbeit'
+  | 'versandt'
+  | 'abgeschlossen'
+  | 'storniert'
+
+export interface Wahl { wert: string; anzeige: string }
+export interface LaborKurz { id: number; name: string; kundennummer: string }
+
+export interface StatusEreignis {
+  von_status: Status | null
+  nach_status: Status
+  kommentar: string
+  erstellt_am: string
+}
+
+export interface Auftrag {
+  auftragsnummer: string
+  labor: LaborKurz
+  indikation: string
+  indikation_anzeige: string
+  material: string
+  material_anzeige: string
+  verfahren: string
+  verfahren_anzeige: string
+  stl_mundsituation: string
+  stl_konstruktion: string
+  zahnhilfe: string
+  angulation_grad: number | null
+  prioritaet: 'normal' | 'express'
+  wunschtermin: string
+  status: Status
+  status_anzeige: string
+  kommentar: string
+  erstellt_am: string
+  geaendert_am: string
+  ereignisse?: StatusEreignis[]
+}
+
+export interface NeuerAuftrag {
+  labor: number
+  indikation: string
+  material: string
+  verfahren: string
+  stl_mundsituation: string
+  stl_konstruktion: string
+  zahnhilfe: string
+  prioritaet: 'normal' | 'express'
+  wunschtermin: string
+  kommentar: string
+}
+
+export interface AuftragFilter {
+  status: Status[]
+  verfahren: string
+  material?: string
+  indikation?: string
+  prioritaet?: string
+  labor: string
+  suche: string
+  ordering: string
+}
+
+export interface Paginiert<T> {
+  count: number
+  next: string | null
+  previous: string | null
+  results: T[]
+}
+
+export interface Kennzahlen {
+  offen_je_status: Record<string, number>
+  offen_gesamt: number
+  express_anteil: number
+  ueberfaellig: number
+  durchlaufzeit_tage: number | null
+}
+
+export interface Meta {
+  indikationen: Wahl[]
+  materialien: Wahl[]
+  verfahren: Wahl[]
+  status: Wahl[]
+  uebergaenge: Record<string, string[]>
+}
+```
+
+`types/labor.ts`:
+
+```ts
+export interface Labor {
+  id: number
+  name: string
+  kundennummer: string
+  ort: string
+  ansprechpartner: string
+  aktiv: boolean
+}
+```
+
+Regeln: `type` für Unionen, `interface` für Objekte, `import type` bei reinen Typimporten, kein `any`.
 
 ## API-Client {#api-client}
 
-`api/client.js`
+`api/client.ts`
 
-```js
+```ts
+import axios, { AxiosError, type AxiosInstance } from 'axios'
+
 const BASIS = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000/api'
 
+type FehlerKoerper = Record<string, string[] | string>
+
 export class ApiFehler extends Error {
-  constructor(status, message, felder = {}) {
+  readonly status: number
+  readonly felder: Record<string, string>
+
+  constructor(status: number, message: string, felder: Record<string, string> = {}) {
     super(message)
     this.name = 'ApiFehler'
     this.status = status
@@ -18,108 +135,148 @@ export class ApiFehler extends Error {
   }
 }
 
-async function anfrage(pfad, { methode = 'GET', daten, signal } = {}) {
-  let antwort
+const http: AxiosInstance = axios.create({
+  baseURL: BASIS,
+  timeout: 10_000,
+  headers: { 'Content-Type': 'application/json' },
+})
+
+export interface AnfrageOptionen {
+  methode?: 'GET' | 'POST' | 'PATCH' | 'DELETE'
+  daten?: unknown
+  signal?: AbortSignal
+}
+
+export async function anfrage<T>(pfad: string, optionen: AnfrageOptionen = {}): Promise<T> {
   try {
-    antwort = await fetch(`${BASIS}${pfad}`, {
-      method: methode,
-      headers: daten ? { 'Content-Type': 'application/json' } : undefined,
-      body: daten ? JSON.stringify(daten) : undefined,
-      signal,
+    const { data } = await http.request<T>({
+      url: pfad,
+      method: optionen.methode ?? 'GET',
+      data: optionen.daten,
+      signal: optionen.signal,
     })
-  } catch {
-    throw new ApiFehler(0, 'Der Server ist nicht erreichbar. Läuft das Backend?')
-  }
-
-  if (antwort.status === 204) return null
-
-  const koerper = await antwort.json().catch(() => ({}))
-  if (!antwort.ok) {
-    const felder = {}
+    return data
+  } catch (e: unknown) {
+    const fehler = e as AxiosError<FehlerKoerper>
+    if (!fehler.response) {
+      throw new ApiFehler(0, 'Der Server ist nicht erreichbar. Läuft das Backend?')
+    }
+    const koerper = fehler.response.data ?? {}
+    const felder: Record<string, string> = {}
     for (const [feld, meldungen] of Object.entries(koerper)) {
       if (Array.isArray(meldungen)) felder[feld] = meldungen.join(' ')
     }
+    const detail = koerper.detail
+    const allgemein = Array.isArray(detail) ? detail.join(' ') : detail
     throw new ApiFehler(
-      antwort.status,
-      koerper.detail ?? koerper.non_field_errors?.join(' ') ?? 'Die Anfrage ist fehlgeschlagen.',
+      fehler.response.status,
+      allgemein ?? 'Die Anfrage ist fehlgeschlagen.',
       felder,
     )
   }
-  return koerper
 }
-
-export { anfrage }
 ```
 
-`api/auftraege.js`
+`api/auftraege.ts`
 
-```js
+```ts
 import { anfrage } from './client'
+import type {
+  Auftrag,
+  AuftragFilter,
+  Kennzahlen,
+  Meta,
+  NeuerAuftrag,
+  Paginiert,
+} from '@/types/auftraege'
+import type { Labor } from '@/types/labor'
 
-const FILTER_FELDER = ['verfahren', 'material', 'indikation', 'prioritaet', 'labor', 'suche', 'ordering']
+const FILTER_FELDER = ['verfahren', 'material', 'indikation', 'prioritaet', 'labor', 'suche', 'ordering'] as const
 
-export function zuQuery(filter) {
+export function zuQuery(filter: AuftragFilter): string {
   const p = new URLSearchParams()
-  if (filter.status?.length) p.set('status', filter.status.join(','))
+  if (filter.status.length) p.set('status', filter.status.join(','))
   for (const feld of FILTER_FELDER) {
-    if (filter[feld]) p.set(feld, filter[feld])
+    const wert = filter[feld]
+    if (wert) p.set(feld, String(wert))
   }
   const query = p.toString()
   return query ? `?${query}` : ''
 }
 
-export const ladeAuftraege = (filter) => anfrage(`/auftraege/${zuQuery(filter)}`)
-export const ladeAuftrag = (nr) => anfrage(`/auftraege/${nr}/`)
-export const legeAuftragAn = (daten) => anfrage('/auftraege/', { methode: 'POST', daten })
-export const wechsleStatus = (nr, status, kommentar) =>
-  anfrage(`/auftraege/${nr}/status/`, { methode: 'POST', daten: { status, kommentar } })
-export const ladeMeta = () => anfrage('/meta/')
-export const ladeKennzahlen = () => anfrage('/kennzahlen/')
-export const ladeLabore = () => anfrage('/labore/?aktiv=true')
+export const ladeAuftraege = (filter: AuftragFilter): Promise<Paginiert<Auftrag>> =>
+  anfrage<Paginiert<Auftrag>>(`/auftraege/${zuQuery(filter)}`)
+
+export const ladeAuftrag = (nr: string): Promise<Auftrag> => anfrage<Auftrag>(`/auftraege/${nr}/`)
+
+export const legeAuftragAn = (daten: NeuerAuftrag): Promise<Auftrag> =>
+  anfrage<Auftrag>('/auftraege/', { methode: 'POST', daten })
+
+export const wechsleStatus = (nr: string, status: string, kommentar: string): Promise<Auftrag> =>
+  anfrage<Auftrag>(`/auftraege/${nr}/status/`, { methode: 'POST', daten: { status, kommentar } })
+
+export const ladeMeta = (): Promise<Meta> => anfrage<Meta>('/meta/')
+export const ladeKennzahlen = (): Promise<Kennzahlen> => anfrage<Kennzahlen>('/kennzahlen/')
+export const ladeLabore = (): Promise<Paginiert<Labor>> => anfrage<Paginiert<Labor>>('/labore/?aktiv=true')
 ```
 
 ## Store
 
-`stores/auftraege.js`
+`stores/auftraege.ts`
 
-```js
+```ts
 import { computed, reactive, ref } from 'vue'
 import { defineStore } from 'pinia'
 import { ApiFehler } from '@/api/client'
 import * as api from '@/api/auftraege'
+import type {
+  Auftrag,
+  AuftragFilter,
+  Kennzahlen,
+  Meta,
+  Status,
+  Wahl,
+} from '@/types/auftraege'
+import type { Labor } from '@/types/labor'
 
-const LEERER_FILTER = { status: [], verfahren: '', labor: '', suche: '', ordering: 'wunschtermin' }
+const LEERER_FILTER: AuftragFilter = {
+  status: [],
+  verfahren: '',
+  labor: '',
+  suche: '',
+  ordering: 'wunschtermin',
+}
 
 export const useAuftraegeStore = defineStore('auftraege', () => {
-  const auftraege = ref([])
+  const auftraege = ref<Auftrag[]>([])
   const gesamt = ref(0)
-  const ausgewaehlt = ref(null)
-  const kennzahlen = ref(null)
-  const meta = ref(null)
-  const labore = ref([])
-  const filter = reactive({ ...LEERER_FILTER, status: [] })
+  const ausgewaehlt = ref<Auftrag | null>(null)
+  const kennzahlen = ref<Kennzahlen | null>(null)
+  const meta = ref<Meta | null>(null)
+  const labore = ref<Labor[]>([])
+  const filter = reactive<AuftragFilter>({ ...LEERER_FILTER, status: [] })
   const laden = ref(false)
   const fehler = ref('')
-  const feldFehler = ref({})
+  const feldFehler = ref<Record<string, string>>({})
 
   const hatAuftraege = computed(() => auftraege.value.length > 0)
   const istLeer = computed(() => !laden.value && auftraege.value.length === 0)
 
-  let sucheTimer = null
+  let sucheTimer: ReturnType<typeof setTimeout> | undefined
 
-  function fehlerUebernehmen(e) {
+  function fehlerUebernehmen(e: unknown): void {
     fehler.value = e instanceof ApiFehler ? e.message : 'Unbekannter Fehler.'
     feldFehler.value = e instanceof ApiFehler ? e.felder : {}
   }
 
-  async function ladeAuftraege() {
+  async function ladeAuftraege(): Promise<void> {
     laden.value = true
     fehler.value = ''
     try {
       const antwort = await api.ladeAuftraege(filter)
       auftraege.value = antwort.results
       gesamt.value = antwort.count
-    } catch (e) {
+    } catch (e: unknown) {
       auftraege.value = []
       gesamt.value = 0
       fehlerUebernehmen(e)
@@ -128,67 +285,67 @@ export const useAuftraegeStore = defineStore('auftraege', () => {
     }
   }
 
-  async function ladeDetail(nr) {
+  async function ladeDetail(nr: string): Promise<void> {
     fehler.value = ''
     feldFehler.value = {}
     try {
       ausgewaehlt.value = await api.ladeAuftrag(nr)
-    } catch (e) {
+    } catch (e: unknown) {
       fehlerUebernehmen(e)
     }
   }
 
-  async function wechsleStatus(nr, status, kommentar) {
+  async function wechsleStatus(nr: string, status: Status, kommentar: string): Promise<boolean> {
     feldFehler.value = {}
     try {
       ausgewaehlt.value = await api.wechsleStatus(nr, status, kommentar)
       await Promise.all([ladeAuftraege(), ladeKennzahlen()])
       return true
-    } catch (e) {
+    } catch (e: unknown) {
       fehlerUebernehmen(e)
       return false
     }
   }
 
-  async function ladeKennzahlen() {
+  async function ladeKennzahlen(): Promise<void> {
     try {
       kennzahlen.value = await api.ladeKennzahlen()
-    } catch (e) {
+    } catch (e: unknown) {
       fehlerUebernehmen(e)
     }
   }
 
-  async function ladeStammdaten() {
+  async function ladeStammdaten(): Promise<void> {
     try {
       const [metaAntwort, laborAntwort] = await Promise.all([api.ladeMeta(), api.ladeLabore()])
       meta.value = metaAntwort
       labore.value = laborAntwort.results
-    } catch (e) {
+    } catch (e: unknown) {
       fehlerUebernehmen(e)
     }
   }
 
-  function setzeFilter(teil) {
+  function setzeFilter(teil: Partial<AuftragFilter>): Promise<void> {
     Object.assign(filter, teil)
-    if (Array.isArray(teil.status)) filter.status = [...teil.status]
+    if (teil.status) filter.status = [...teil.status]
     return ladeAuftraege()
   }
 
-  function setzeSuche(wert) {
+  function setzeSuche(wert: string): void {
     filter.suche = wert
     clearTimeout(sucheTimer)
     sucheTimer = setTimeout(ladeAuftraege, 300)
   }
 
-  function zuruecksetzen() {
+  function zuruecksetzen(): Promise<void> {
     Object.assign(filter, { ...LEERER_FILTER, status: [] })
     return ladeAuftraege()
   }
 
-  function uebergaengeFuer(status) {
+  function uebergaengeFuer(status: Status): Wahl[] {
     const ziele = meta.value?.uebergaenge?.[status] ?? []
-    const anzeigen = Object.fromEntries((meta.value?.status ?? []).map((s) => [s.wert, s.anzeige]))
-    return ziele.map((wert) => ({ wert, anzeige: anzeigen[wert] ?? wert }))
+    const anzeigen = new Map((meta.value?.status ?? []).map((s) => [s.wert, s.anzeige]))
+    return ziele.map((wert) => ({ wert, anzeige: anzeigen.get(wert) ?? wert }))
   }
 
   return {
@@ -203,13 +360,13 @@ export const useAuftraegeStore = defineStore('auftraege', () => {
 ## StatusBadge.vue
 
 ```vue
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue'
 
-const props = defineProps({
-  status: { type: String, required: true },
-  anzeige: { type: String, required: true },
-})
+const props = defineProps<{
+  status: string
+  anzeige: string
+}>()
 
 const text = computed(() => props.anzeige || props.status)
 </script>
@@ -240,17 +397,21 @@ Der Text kommt aus `status_anzeige` der API – keine zweite Label-Tabelle im Fr
 ## AuftragTabelle.vue
 
 ```vue
-<script setup>
+<script setup lang="ts">
 import StatusBadge from './StatusBadge.vue'
 import { formatDatum } from '@/utils/datum'
+import type { Auftrag } from '@/types/auftraege'
 
-defineProps({
-  auftraege: { type: Array, required: true },
-  ausgewaehlt: { type: String, default: null },
-  laden: { type: Boolean, default: false },
-})
+defineProps<{
+  auftraege: Auftrag[]
+  ausgewaehlt?: string | null
+  laden?: boolean
+}>()
 
-defineEmits(['auswaehlen', 'sortieren'])
+defineEmits<{
+  auswaehlen: [auftragsnummer: string]
+  sortieren: []
+}>()
 </script>
 
 <template>
@@ -316,25 +477,29 @@ tr.ausgewaehlt { background: var(--farbe-info-50); }
 ## AuftragDetail.vue
 
 ```vue
-<script setup>
+<script setup lang="ts">
 import { ref } from 'vue'
 import StatusBadge from './StatusBadge.vue'
 import StatusVerlauf from './StatusVerlauf.vue'
 import { formatDatum, formatZeitpunkt } from '@/utils/datum'
+import type { Auftrag, Wahl } from '@/types/auftraege'
 
-defineProps({
-  auftrag: { type: Object, required: true },
-  uebergaenge: { type: Array, default: () => [] },
-  laden: { type: Boolean, default: false },
-  fehler: { type: String, default: '' },
-})
+defineProps<{
+  auftrag: Auftrag
+  uebergaenge?: Wahl[]
+  laden?: boolean
+  fehler?: string
+}>()
 
-const emit = defineEmits(['status-wechseln', 'schliessen'])
+const emit = defineEmits<{
+  'status-wechseln': [payload: { status: string; kommentar: string }]
+  schliessen: []
+}>()
 
 const kommentar = ref('')
 const hinweis = ref('')
 
-function wechseln(ziel) {
+function wechseln(ziel: Wahl): void {
   hinweis.value = ''
   if (ziel.wert === 'storniert' && !kommentar.value.trim()) {
     hinweis.value = 'Bitte einen Grund für die Stornierung angeben.'
@@ -404,27 +569,39 @@ Die möglichen Ziele kommen aus `meta.uebergaenge`, nicht aus einer Frontend-Tab
 ## AuftragFormular.vue (Feldfehler)
 
 ```vue
-<script setup>
+<script setup lang="ts">
 import { reactive } from 'vue'
+import type { Meta, NeuerAuftrag } from '@/types/auftraege'
+import type { Labor } from '@/types/labor'
 
-const props = defineProps({
-  meta: { type: Object, required: true },
-  labore: { type: Array, required: true },
-  feldFehler: { type: Object, default: () => ({}) },
-  laden: { type: Boolean, default: false },
+const props = defineProps<{
+  meta: Meta
+  labore: Labor[]
+  feldFehler?: Record<string, string>
+  laden?: boolean
+}>()
+
+const emit = defineEmits<{
+  anlegen: [daten: NeuerAuftrag]
+  abbrechen: []
+}>()
+
+const formular = reactive<NeuerAuftrag>({
+  labor: 0,
+  indikation: 'krone',
+  material: 'zirkon_ml',
+  verfahren: 'fraesen',
+  stl_mundsituation: '',
+  stl_konstruktion: '',
+  zahnhilfe: '',
+  prioritaet: 'normal',
+  wunschtermin: '',
+  kommentar: '',
 })
 
-const emit = defineEmits(['anlegen', 'abbrechen'])
-
-const formular = reactive({
-  labor: '', indikation: 'krone', material: 'zirkon_ml', verfahren: 'fraesen',
-  stl_mundsituation: '', stl_konstruktion: '', zahnhilfe: '',
-  prioritaet: 'normal', wunschtermin: '', kommentar: '',
-})
-
-function absenden() {
+function absenden(): void {
   if (props.laden) return
-  emit('anlegen', { ...formular, labor: Number(formular.labor) })
+  emit('anlegen', { ...formular })
 }
 </script>
 
@@ -432,11 +609,11 @@ function absenden() {
   <form class="formular" novalidate @submit.prevent="absenden">
     <label>
       Labor
-      <select v-model="formular.labor" :aria-invalid="!!feldFehler.labor">
-        <option value="" disabled>Bitte wählen</option>
+      <select v-model.number="formular.labor" :aria-invalid="!!feldFehler?.labor">
+        <option :value="0" disabled>Bitte wählen</option>
         <option v-for="labor in labore" :key="labor.id" :value="labor.id">{{ labor.name }}</option>
       </select>
-      <span v-if="feldFehler.labor" class="feld-fehler">{{ feldFehler.labor }}</span>
+      <span v-if="feldFehler?.labor" class="feld-fehler">{{ feldFehler.labor }}</span>
     </label>
 
     <label>
@@ -469,17 +646,17 @@ function absenden() {
 
     <label>
       STL Mundsituation
-      <input v-model="formular.stl_mundsituation" type="text" :aria-invalid="!!feldFehler.stl_mundsituation" />
-      <span v-if="feldFehler.stl_mundsituation" class="feld-fehler">{{ feldFehler.stl_mundsituation }}</span>
+      <input v-model="formular.stl_mundsituation" type="text" :aria-invalid="!!feldFehler?.stl_mundsituation" />
+      <span v-if="feldFehler?.stl_mundsituation" class="feld-fehler">{{ feldFehler.stl_mundsituation }}</span>
     </label>
 
     <label>
       STL Konstruktion
-      <input v-model="formular.stl_konstruktion" type="text" :aria-invalid="!!feldFehler.stl_konstruktion" />
-      <span v-if="feldFehler.stl_konstruktion" class="feld-fehler">{{ feldFehler.stl_konstruktion }}</span>
+      <input v-model="formular.stl_konstruktion" type="text" :aria-invalid="!!feldFehler?.stl_konstruktion" />
+      <span v-if="feldFehler?.stl_konstruktion" class="feld-fehler">{{ feldFehler.stl_konstruktion }}</span>
     </label>
 
-    <p v-if="feldFehler.wunschtermin" class="feld-fehler">{{ feldFehler.wunschtermin }}</p>
+    <p v-if="feldFehler?.wunschtermin" class="feld-fehler">{{ feldFehler.wunschtermin }}</p>
 
     <div class="aktionen">
       <button type="submit" :disabled="laden">Auftrag anlegen</button>
@@ -489,7 +666,7 @@ function absenden() {
 </template>
 ```
 
-Hinweis: `labor` wird in der API als Zahl erwartet – das Formular konvertiert beim Absenden. Der Test deckt diese Konvertierung ab.
+Hinweis: `labor` ist im Typ `number`; `v-model.number` liefert bereits eine Zahl, eine Konvertierung beim Absenden ist nicht nötig. Der Test deckt ab, dass `0` (nichts gewählt) nicht gesendet wird.
 
 ## CSS-Tokens
 
@@ -536,16 +713,46 @@ Hinweis: `labor` wird in der API als Zahl erwartet – das Formular konvertiert 
 
 ## Tests
 
-`stores/auftraege.spec.js`
+`stores/auftraege.spec.ts`
 
-```js
+```ts
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { useAuftraegeStore } from '@/stores/auftraege'
 import { ApiFehler } from '@/api/client'
 import * as api from '@/api/auftraege'
+import type { Auftrag, Paginiert } from '@/types/auftraege'
 
 vi.mock('@/api/auftraege')
+
+function macheAuftrag(teil: Partial<Auftrag> = {}): Auftrag {
+  return {
+    auftragsnummer: 'AU-2026-0001',
+    labor: { id: 1, name: 'Zahntechnik Bergmann', kundennummer: 'L-1001' },
+    indikation: 'krone',
+    indikation_anzeige: 'Krone',
+    material: 'zirkon_ml',
+    material_anzeige: 'Zirkon ML',
+    verfahren: 'fraesen',
+    verfahren_anzeige: 'Fräsen',
+    stl_mundsituation: '',
+    stl_konstruktion: 'konstruktion.stl',
+    zahnhilfe: '',
+    angulation_grad: null,
+    prioritaet: 'normal',
+    wunschtermin: '2026-12-19',
+    status: 'eingegangen',
+    status_anzeige: 'Eingegangen',
+    kommentar: '',
+    erstellt_am: '2026-12-10T09:15:00+01:00',
+    geaendert_am: '2026-12-10T09:15:00+01:00',
+    ...teil,
+  }
+}
+
+function macheSeite(results: Auftrag[]): Paginiert<Auftrag> {
+  return { count: results.length, next: null, previous: null, results }
+}
 
 describe('Auftraege-Store', () => {
   beforeEach(() => {
@@ -554,10 +761,9 @@ describe('Auftraege-Store', () => {
   })
 
   it('füllt Liste und Gesamtzahl beim Laden', async () => {
-    api.ladeAuftraege.mockResolvedValue({
-      count: 2,
-      results: [{ auftragsnummer: 'AU-2026-0001' }, { auftragsnummer: 'AU-2026-0002' }],
-    })
+    vi.mocked(api.ladeAuftraege).mockResolvedValue(
+      macheSeite([macheAuftrag(), macheAuftrag({ auftragsnummer: 'AU-2026-0002' })]),
+    )
     const store = useAuftraegeStore()
 
     await store.ladeAuftraege()
@@ -569,7 +775,7 @@ describe('Auftraege-Store', () => {
   })
 
   it('meldet einen nicht erreichbaren Server und leert die Liste', async () => {
-    api.ladeAuftraege.mockRejectedValue(new ApiFehler(0, 'Der Server ist nicht erreichbar.'))
+    vi.mocked(api.ladeAuftraege).mockRejectedValue(new ApiFehler(0, 'Der Server ist nicht erreichbar.'))
     const store = useAuftraegeStore()
 
     await store.ladeAuftraege()
@@ -579,7 +785,7 @@ describe('Auftraege-Store', () => {
   })
 
   it('baut die Filter als Query-Parameter', async () => {
-    api.ladeAuftraege.mockResolvedValue({ count: 0, results: [] })
+    vi.mocked(api.ladeAuftraege).mockResolvedValue(macheSeite([]))
     const store = useAuftraegeStore()
 
     await store.setzeFilter({ status: ['geprueft'], verfahren: 'hybrid', ordering: '-wunschtermin' })
@@ -591,22 +797,34 @@ describe('Auftraege-Store', () => {
 })
 ```
 
-`components/AuftragTabelle.spec.js`
+`components/AuftragTabelle.spec.ts`
 
-```js
+```ts
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import AuftragTabelle from '@/components/AuftragTabelle.vue'
+import type { Auftrag } from '@/types/auftraege'
 
-const auftrag = {
+const auftrag: Auftrag = {
   auftragsnummer: 'AU-2026-0001',
-  labor: { name: 'Zahntechnik Bergmann' },
+  labor: { id: 1, name: 'Zahntechnik Bergmann', kundennummer: 'L-1001' },
+  indikation: 'teleskop',
   indikation_anzeige: 'Teleskop (Kombitechnik)',
+  material: 'cocr_hybrid',
+  material_anzeige: 'CoCr Hybrid',
+  verfahren: 'hybrid',
   verfahren_anzeige: 'Hybrid (SLM + Nachfräsen)',
+  stl_mundsituation: 'scan.stl',
+  stl_konstruktion: 'konstruktion.stl',
+  zahnhilfe: '36',
+  angulation_grad: null,
+  prioritaet: 'normal',
   wunschtermin: '2026-12-19',
   status: 'in_fertigung',
   status_anzeige: 'In Fertigung',
-  prioritaet: 'normal',
+  kommentar: '',
+  erstellt_am: '2026-12-10T09:15:00+01:00',
+  geaendert_am: '2026-12-12T08:02:00+01:00',
 }
 
 describe('AuftragTabelle', () => {
@@ -616,7 +834,7 @@ describe('AuftragTabelle', () => {
     expect(wrapper.text()).toContain('AU-2026-0001')
     await wrapper.get('button.nr').trigger('click')
 
-    expect(wrapper.emitted('auswaehlen')[0]).toEqual(['AU-2026-0001'])
+    expect(wrapper.emitted('auswaehlen')?.[0]).toEqual(['AU-2026-0001'])
   })
 
   it('zeigt einen leeren Zustand statt einer leeren Fläche', () => {
@@ -626,37 +844,40 @@ describe('AuftragTabelle', () => {
 })
 ```
 
-`api/auftraege.spec.js`
+`api/auftraege.spec.ts`
 
-```js
+```ts
 import { describe, expect, it } from 'vitest'
 import { zuQuery } from '@/api/auftraege'
+import type { AuftragFilter } from '@/types/auftraege'
+
+const leer: AuftragFilter = { status: [], verfahren: '', labor: '', suche: '', ordering: '' }
 
 describe('zuQuery', () => {
   it('verbindet Statuswerte mit Komma und lässt leere Felder weg', () => {
-    expect(zuQuery({ status: ['geprueft', 'in_fertigung'], verfahren: '', suche: '', ordering: 'wunschtermin' }))
+    expect(zuQuery({ ...leer, status: ['geprueft', 'in_fertigung'], ordering: 'wunschtermin' }))
       .toBe('?status=geprueft%2Cin_fertigung&ordering=wunschtermin')
   })
 
   it('liefert einen leeren String ohne Filter', () => {
-    expect(zuQuery({ status: [] })).toBe('')
+    expect(zuQuery(leer)).toBe('')
   })
 })
 ```
 
-`utils/datum.js` und Test:
+`utils/datum.ts` und Test:
 
-```js
+```ts
 const datumsFormat = new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })
 const zeitFormat = new Intl.DateTimeFormat('de-DE', { dateStyle: 'short', timeStyle: 'short' })
 
-export function formatDatum(iso) {
+export function formatDatum(iso: string | null | undefined): string {
   if (!iso) return '–'
   const datum = new Date(`${iso}T00:00:00`)
   return Number.isNaN(datum.getTime()) ? '–' : datumsFormat.format(datum)
 }
 
-export function formatZeitpunkt(iso) {
+export function formatZeitpunkt(iso: string | null | undefined): string {
   if (!iso) return '–'
   const datum = new Date(iso)
   return Number.isNaN(datum.getTime()) ? '–' : zeitFormat.format(datum)
