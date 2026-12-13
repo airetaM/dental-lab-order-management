@@ -3,6 +3,8 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia, type Pinia } from 'pinia'
 import App from './App.vue'
 import { useSitzungStore } from './stores/sitzung'
+import { useAuftraegeStore } from './stores/auftraege'
+import type { AuftragDetail } from './types/auftraege'
 import * as authApi from './api/auth'
 import * as auftraegeApi from './api/auftraege'
 import * as laboreApi from './api/labore'
@@ -24,6 +26,34 @@ vi.mock('@/api/auftraege', () => ({
 vi.mock('@/api/labore', () => ({
   ladeLabore: vi.fn(),
 }))
+
+function macheDetail(): AuftragDetail {
+  return {
+    id: 1,
+    auftragsnummer: 'A-2026-0001',
+    labor: { id: 1, name: 'Labor Nordlicht', kundennummer: 'L-1001' },
+    indikation: 'krone',
+    indikation_anzeige: 'Krone',
+    material: 'zirkon_ml',
+    material_anzeige: 'Zirkon ML',
+    verfahren: 'fraesen',
+    verfahren_anzeige: 'Fräsen',
+    stl_mundsituation: '',
+    stl_konstruktion: '',
+    zahnhilfe: 'Krone 16',
+    angulation_grad: null,
+    prioritaet: 'normal',
+    prioritaet_anzeige: 'Normal',
+    wunschtermin: '2026-12-20',
+    status: 'eingegangen',
+    status_anzeige: 'Eingegangen',
+    kommentar: '',
+    erstellt_am: '2026-12-10T09:00:00',
+    geaendert_am: '2026-12-10T09:00:00',
+    abgeschlossen_am: null,
+    ereignisse: [],
+  }
+}
 
 describe('App', () => {
   let pinia: Pinia
@@ -72,6 +102,32 @@ describe('App', () => {
     expect(wrapper.text()).toContain('demo')
     expect(wrapper.text()).toContain('Keine Aufträge für diese Filter.')
     expect(wrapper.find('#anmelde-benutzername').exists()).toBe(false)
+  })
+
+  it('zeigt das Detail-Panel neben der Queue und schließt es wieder', async () => {
+    const sitzung = useSitzungStore()
+    sitzung.token = 'test-token'
+    sitzung.benutzer = { id: 1, benutzername: 'demo' }
+
+    const auftraege = useAuftraegeStore()
+    auftraege.detailNummer = 'A-2026-0001'
+    auftraege.ausgewaehlt = macheDetail()
+
+    const wrapper = montieren()
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Auftrag A-2026-0001')
+    expect(wrapper.text()).toContain('Kopfdaten')
+    // Die Queue bleibt mit ihren Filtern sichtbar.
+    expect(wrapper.text()).toContain('Keine Aufträge für diese Filter.')
+
+    const schliessen = wrapper.findAll('button').find((knopf) => knopf.text() === 'Schließen')
+    if (!schliessen) throw new Error('Schließen-Knopf fehlt')
+    await schliessen.trigger('click')
+
+    expect(auftraege.detailNummer).toBeNull()
+    expect(wrapper.text()).not.toContain('Kopfdaten')
+    expect(wrapper.text()).toContain('Keine Aufträge für diese Filter.')
   })
 
   it('meldet ab und zeigt wieder die Anmelde-Ansicht', async () => {

@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { useSitzungStore } from '@/stores/sitzung'
+import { useAuftraegeStore } from '@/stores/auftraege'
 import AnmeldeAnsicht from '@/komponenten/AnmeldeAnsicht.vue'
 import QueueAnsicht from '@/komponenten/QueueAnsicht.vue'
+import AuftragDetail from '@/komponenten/AuftragDetail.vue'
 
 const sitzung = useSitzungStore()
+const auftraege = useAuftraegeStore()
 
 async function abmelden(): Promise<void> {
   await sitzung.abmelden()
@@ -41,7 +44,13 @@ async function abmelden(): Promise<void> {
 
     <main class="inhalt">
       <AnmeldeAnsicht v-if="!sitzung.istAngemeldet" />
-      <QueueAnsicht v-else />
+      <template v-else>
+        <QueueAnsicht class="queue-bereich" />
+        <AuftragDetail
+          v-if="auftraege.detailNummer !== null"
+          class="detail-bereich"
+        />
+      </template>
     </main>
   </div>
 </template>
@@ -92,10 +101,22 @@ async function abmelden(): Promise<void> {
   flex: 1;
   align-items: flex-start;
   justify-content: center;
+  gap: var(--abstand-mittel);
   width: 100%;
   max-width: 72rem;
   margin: 0 auto;
   padding: var(--abstand-mittel) var(--abstand-gross) var(--abstand-gross);
+}
+
+.queue-bereich {
+  flex: 1 1 34rem;
+  min-width: 0;
+}
+
+.detail-bereich {
+  flex: 1 1 26rem;
+  min-width: 0;
+  max-width: 34rem;
 }
 
 .abmelden {
@@ -106,6 +127,17 @@ async function abmelden(): Promise<void> {
   color: var(--farbe-text);
   font: inherit;
   cursor: pointer;
+}
+
+@media (max-width: 960px) {
+  .inhalt {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .detail-bereich {
+    max-width: none;
+  }
 }
 
 @media (max-width: 480px) {

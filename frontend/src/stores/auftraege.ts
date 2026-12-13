@@ -40,6 +40,7 @@ export const useAuftraegeStore = defineStore('auftraege', () => {
   const naechsteSeite = ref<string | null>(null)
   const vorherigeSeite = ref<string | null>(null)
   const ausgewaehlt = ref<AuftragDetail | null>(null)
+  const detailNummer = ref<string | null>(null)
   const kennzahlen = ref<Kennzahlen | null>(null)
   const labore = ref<Labor[]>([])
 
@@ -48,6 +49,13 @@ export const useAuftraegeStore = defineStore('auftraege', () => {
   const laedt = ref(false)
   const fehler = ref('')
   const feldFehler = ref<Record<string, string>>({})
+
+  // Das Detail hat eigene Zustände, damit ein Fehler beim Statuswechsel nicht
+  // im Fehlerbanner der Liste landet.
+  const detailLaedt = ref(false)
+  const detailFehler = ref('')
+  const detailFeldFehler = ref<Record<string, string>>({})
+  const wechselt = ref(false)
 
   const hatAuftraege = computed(() => auftraege.value.length > 0)
   const istLeer = computed(
@@ -88,19 +96,40 @@ export const useAuftraegeStore = defineStore('auftraege', () => {
     }
   }
 
-  /** Lädt einen Auftrag mit Ereignisverlauf. */
+  /**
+   * Lädt einen Auftrag mit Ereignisverlauf und öffnet das Detail.
+   * `detailNummer` bleibt auch bei einem Fehler gesetzt, damit die Ansicht
+   * einen erneuten Versuch anbieten kann.
+   */
   async function detailLaden(auftragsnummer: string): Promise<void> {
-    laedt.value = true
-    fehler.value = ''
-    feldFehler.value = {}
+    detailNummer.value = auftragsnummer
+    // Beim Wechsel auf einen anderen Auftrag keine alten Kopfdaten stehen lassen.
+    if (ausgewaehlt.value?.auftragsnummer !== auftragsnummer) ausgewaehlt.value = null
+    detailLaedt.value = true
+    detailFehler.value = ''
+    detailFeldFehler.value = {}
     try {
-      ausgewaehlt.value = await api.ladeAuftrag(auftragsnummer)
+      const auftrag = await api.ladeAuftrag(auftragsnummer)
+      if (detailNummer.value === auftragsnummer) ausgewaehlt.value = auftrag
     } catch (e: unknown) {
+      if (detailNummer.value !== auftragsnummer) return
       ausgewaehlt.value = null
-      uebernehmen(e)
+      const anzeige = fehleranzeige(e)
+      detailFehler.value = anzeige.meldung
+      detailFeldFehler.value = anzeige.felder
     } finally {
-      laedt.value = false
+      if (detailNummer.value === auftragsnummer) detailLaedt.value = false
     }
+  }
+
+  /** Schließt das Detail und verwirft seine Fehler. */
+  function detailSchliessen(): void {
+    detailNummer.value = null
+    ausgewaehlt.value = null
+    detailLaedt.value = false
+    detailFehler.value = ''
+    detailFeldFehler.value = {}
+    wechselt.value = false
   }
 
   /** Legt einen Auftrag an. Liefert den neuen Auftrag oder `null` bei Fehlern. */
@@ -121,24 +150,33 @@ export const useAuftraegeStore = defineStore('auftraege', () => {
     }
   }
 
-  /** Wechselt den Status. Liefert `true` bei Erfolg, sonst `false`. */
+  /**
+   * Wechselt den Status über die API. Die Gültigkeit des Übergangs prüft das
+   * Backend; hier wird nur die Antwort übernommen. Liefert `true` bei Erfolg.
+   */
   async function statusWechseln(
     auftragsnummer: string,
     status: Status,
     kommentar = '',
   ): Promise<boolean> {
-    laedt.value = true
-    fehler.value = ''
-    feldFehler.value = {}
+    wechselt.value = true
+    detailFehler.value = ''
+    detailFeldFehler.value = {}
     try {
-      ausgewaehlt.value = await api.wechsleStatus(auftragsnummer, status, kommentar)
+      const aktualisiert = await api.wechsleStatus(auftragsnummer, status, kommentar)
+      if (detailNummer.value === auftragsnummer) ausgewaehlt.value = aktualisiert
+      // Liste und Detail zeigen nach dem Wechsel denselben Stand.
       await Promise.all([laden(), kennzahlenLaden()])
       return true
     } catch (e: unknown) {
-      uebernehmen(e)
+      if (detailNummer.value === auftragsnummer) {
+        const anzeige = fehleranzeige(e)
+        detailFehler.value = anzeige.meldung
+        detailFeldFehler.value = anzeige.felder
+      }
       return false
     } finally {
-      laedt.value = false
+      wechselt.value = false
     }
   }
 
@@ -165,12 +203,17 @@ export const useAuftraegeStore = defineStore('auftraege', () => {
     naechsteSeite.value = null
     vorherigeSeite.value = null
     ausgewaehlt.value = null
+    detailNummer.value = null
     kennzahlen.value = null
     labore.value = []
     Object.assign(filter, leererFilter())
     laedt.value = false
     fehler.value = ''
     feldFehler.value = {}
+    detailLaedt.value = false
+    detailFehler.value = ''
+    detailFeldFehler.value = {}
+    wechselt.value = false
   }
 
   return {
@@ -179,16 +222,22 @@ export const useAuftraegeStore = defineStore('auftraege', () => {
     naechsteSeite,
     vorherigeSeite,
     ausgewaehlt,
+    detailNummer,
     kennzahlen,
     labore,
     filter,
     laedt,
     fehler,
     feldFehler,
+    detailLaedt,
+    detailFehler,
+    detailFeldFehler,
+    wechselt,
     hatAuftraege,
     istLeer,
     laden,
     detailLaden,
+    detailSchliessen,
     anlegen,
     statusWechseln,
     kennzahlenLaden,

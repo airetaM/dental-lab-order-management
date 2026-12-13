@@ -2,7 +2,8 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useAuftraegeStore } from '@/stores/auftraege'
 import { formatiereDatum } from '@/utils/datum'
-import type { AuftragFilter, Prioritaet, Status } from '@/types/auftraege'
+import { STATUS_REIHENFOLGE } from '@/utils/status'
+import type { Auftrag, AuftragFilter, Prioritaet, Status } from '@/types/auftraege'
 
 interface Auswahl {
   wert: string
@@ -10,17 +11,6 @@ interface Auswahl {
 }
 
 type SortierFeld = 'auftragsnummer' | 'wunschtermin' | 'status' | 'prioritaet'
-
-/** Natürliche Reihenfolge der Status im Fertigungsdurchlauf (nur Sortierung, keine Labels). */
-const STATUS_REIHENFOLGE: Status[] = [
-  'eingegangen',
-  'geprueft',
-  'in_fertigung',
-  'nacharbeit',
-  'versandt',
-  'abgeschlossen',
-  'storniert',
-]
 
 const PRIORITAET_REIHENFOLGE: Prioritaet[] = ['normal', 'express']
 
@@ -176,6 +166,11 @@ function filterZuruecksetzen(): void {
 
 function erneutVersuchen(): void {
   void store.laden()
+}
+
+/** Öffnet das Detail-Panel für eine Zeile. */
+function oeffnen(auftrag: Auftrag): void {
+  void store.detailLaden(auftrag.auftragsnummer)
 }
 
 function seiteWechseln(richtung: 1 | -1): void {
@@ -456,12 +451,19 @@ function sortiere(feld: SortierFeld): void {
                   <span aria-hidden="true">{{ sortierPfeil('status') }}</span>
                 </button>
               </th>
+              <th
+                scope="col"
+                class="aktion-spalte"
+              >
+                Aktion
+              </th>
             </tr>
           </thead>
           <tbody>
             <tr
               v-for="auftrag in store.auftraege"
               :key="auftrag.auftragsnummer"
+              :class="{ 'zeile--aktiv': store.detailNummer === auftrag.auftragsnummer }"
             >
               <td class="nummer">
                 {{ auftrag.auftragsnummer }}
@@ -484,6 +486,16 @@ function sortiere(feld: SortierFeld): void {
                 >
                   {{ auftrag.status_anzeige }}
                 </span>
+              </td>
+              <td class="aktion-spalte">
+                <button
+                  type="button"
+                  class="knopf knopf--still zeilen-knopf"
+                  :aria-label="`Auftrag ${auftrag.auftragsnummer} öffnen`"
+                  @click="oeffnen(auftrag)"
+                >
+                  Öffnen
+                </button>
               </td>
             </tr>
           </tbody>
@@ -710,6 +722,21 @@ input[type='search'] {
 
 .tabelle tbody tr:last-child td {
   border-bottom: 0;
+}
+
+.zeile--aktiv td {
+  background: var(--farbe-hintergrund);
+}
+
+.aktion-spalte {
+  width: 1%;
+  white-space: nowrap;
+  text-align: right;
+}
+
+.zeilen-knopf {
+  padding: 0.25rem 0.625rem;
+  font-size: 0.875rem;
 }
 
 .sortier-knopf {

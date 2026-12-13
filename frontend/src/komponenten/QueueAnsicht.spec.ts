@@ -197,8 +197,23 @@ describe('QueueAnsicht', () => {
     )
   })
 
-  it('blättert über die Seitenlinks des Stores', async () => {
-    vi.mocked(auftraegeApi.ladeAuftraege).mockResolvedValue({
+  it('öffnet das Detail über die Öffnen-Aktion der Zeile', async () => {
+    vi.mocked(auftraegeApi.ladeAuftraege).mockResolvedValue(seite([macheAuftrag()]))
+    vi.mocked(auftraegeApi.ladeAuftrag).mockResolvedValue({
+      ...macheAuftrag(),
+      ereignisse: [],
+    })
+
+    const wrapper = montieren()
+    await flushPromises()
+
+    await knopfMitText(wrapper, 'Öffnen').trigger('click')
+    await flushPromises()
+
+    expect(vi.mocked(auftraegeApi.ladeAuftrag)).toHaveBeenCalledWith('A-2026-0001')
+  })
+
+  it('blättert über die Seitenlinks des Stores', async () => {    vi.mocked(auftraegeApi.ladeAuftraege).mockResolvedValue({
       count: 42,
       next: 'http://localhost:8000/api/auftraege/?page=2',
       previous: null,
