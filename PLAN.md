@@ -38,7 +38,7 @@ Kästchen abgehakt sind.
 - [x] 10. **Detail-Ansicht** – Panel mit Kopfdaten, Ereignisverlauf und Statuswechsel inkl. Kommentar.
 - [x] 11. **Auftrag anlegen** – Formular mit Validierung, Feldfehler aus der API am Feld.
 - [x] 12. **Tests und CI** – Vitest für Store und Komponenten, GitHub Actions für beide Seiten, Branch-Schutz dokumentiert.
-- [ ] 13. **Doku** – README mit Start in fünf Befehlen, Testzugang, Grenzen und getroffenen Entscheidungen.
+- [x] 13. **Doku** – README mit Start in fünf Befehlen, Testzugang, Grenzen und getroffenen Entscheidungen.
 
 ## Fertig, wenn
 
