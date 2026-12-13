@@ -56,9 +56,7 @@ def test_registrierung_legt_konto_mit_gehashtem_passwort_an(api):
 def test_anmeldung_liefert_token_und_konto(api):
     Benutzer.objects.create_user(username="muster", password=PASSWORT)
 
-    antwort = api.post(
-        ANMELDEN, {"benutzername": "muster", "passwort": PASSWORT}, format="json"
-    )
+    antwort = api.post(ANMELDEN, {"benutzername": "muster", "passwort": PASSWORT}, format="json")
 
     assert antwort.status_code == 200
     assert antwort.data["benutzer"]["benutzername"] == "muster"
@@ -78,9 +76,7 @@ def test_registrierung_mit_vergebenem_namen_wird_abgelehnt(api):
 
 
 def test_registrierung_mit_zu_kurzem_passwort_wird_am_feld_abgelehnt(api):
-    antwort = api.post(
-        REGISTRIEREN, {"benutzername": "kurz", "passwort": "kurz"}, format="json"
-    )
+    antwort = api.post(REGISTRIEREN, {"benutzername": "kurz", "passwort": "kurz"}, format="json")
 
     assert antwort.status_code == 400
     assert "passwort" in antwort.data

@@ -116,9 +116,7 @@ def pruefe_auftrag(daten: dict, auftrag: Auftrag | None = None) -> dict[str, lis
 
     erlaubte = ERLAUBTE_VERFAHREN.get(material)
     if erlaubte is not None and verfahren in Verfahren.values and verfahren not in erlaubte:
-        moeglich = ", ".join(
-            Verfahren(wert).label for wert in Verfahren.values if wert in erlaubte
-        )
+        moeglich = ", ".join(Verfahren(wert).label for wert in Verfahren.values if wert in erlaubte)
         fehler["verfahren"] = [
             f"{Material(material).label} wird nicht im Verfahren "
             f"{Verfahren(verfahren).label} gefertigt. Möglich: {moeglich}."
@@ -126,9 +124,7 @@ def pruefe_auftrag(daten: dict, auftrag: Auftrag | None = None) -> dict[str, lis
 
     if angulation is not None:
         if indikation not in ANGULATION_INDIKATIONEN:
-            fehler["angulation_grad"] = [
-                "Angulation ist nur bei verschraubten Arbeiten relevant."
-            ]
+            fehler["angulation_grad"] = ["Angulation ist nur bei verschraubten Arbeiten relevant."]
         elif not isinstance(angulation, int) or not 0 <= angulation <= 28:
             fehler["angulation_grad"] = ["Angulierte Kanäle sind bis 28° möglich."]
 
@@ -176,9 +172,7 @@ def lege_auftrag_an(*, daten: dict) -> Auftrag:
             with transaction.atomic():
                 auftrag = Auftrag.objects.create(auftragsnummer=nummer, **felder)
         except IntegrityError:
-            logger.warning(
-                "auftragsnummer_kollision nummer=%s versuch=%d", nummer, versuch + 1
-            )
+            logger.warning("auftragsnummer_kollision nummer=%s versuch=%d", nummer, versuch + 1)
             continue
         break
 
@@ -242,9 +236,7 @@ def wechsle_status(*, auftrag: Auftrag, ziel: str, kommentar: str = "") -> Auftr
         )
 
     if ziel == AuftragStatus.STORNIERT and not kommentar:
-        raise ValidationError(
-            {"kommentar": ["Bitte einen Grund für die Stornierung angeben."]}
-        )
+        raise ValidationError({"kommentar": ["Bitte einen Grund für die Stornierung angeben."]})
 
     if len(kommentar) > KOMMENTAR_MAX:
         raise ValidationError(
@@ -262,9 +254,7 @@ def wechsle_status(*, auftrag: Auftrag, ziel: str, kommentar: str = "") -> Auftr
         nach_status=ziel,
         kommentar=kommentar,
     )
-    logger.info(
-        "status_wechsel auftrag=%s von=%s nach=%s", auftrag.auftragsnummer, von, ziel
-    )
+    logger.info("status_wechsel auftrag=%s von=%s nach=%s", auftrag.auftragsnummer, von, ziel)
     return auftrag
 
 
@@ -301,4 +291,3 @@ def kennzahlen() -> dict:
         "ueberfaellig": offene.filter(wunschtermin__lt=heute).count(),
         "durchlaufzeit_tage": round(dauer.total_seconds() / 86400, 1) if dauer else None,
     }
-

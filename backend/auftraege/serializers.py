@@ -40,12 +40,8 @@ class LaborKurzSerializer(serializers.ModelSerializer):
 class StatusEreignisSerializer(serializers.ModelSerializer):
     """Ein Eintrag im Verlauf. Ereignisse werden nur gelesen, nie geschrieben."""
 
-    von_status_anzeige = serializers.CharField(
-        source="get_von_status_display", read_only=True
-    )
-    nach_status_anzeige = serializers.CharField(
-        source="get_nach_status_display", read_only=True
-    )
+    von_status_anzeige = serializers.CharField(source="get_von_status_display", read_only=True)
+    nach_status_anzeige = serializers.CharField(source="get_nach_status_display", read_only=True)
 
     class Meta:
         model = StatusEreignis

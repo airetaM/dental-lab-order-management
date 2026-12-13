@@ -44,9 +44,7 @@ def labor():
 
 @pytest.fixture
 def zweites_labor():
-    return Labor.objects.create(
-        name="Dentalstudio Teststadt", kundennummer="L-9002", aktiv=False
-    )
+    return Labor.objects.create(name="Dentalstudio Teststadt", kundennummer="L-9002", aktiv=False)
 
 
 @pytest.fixture
@@ -67,9 +65,7 @@ def auftrag_factory(labor):
         }
         werte.update(abweichungen)
         auftrag = Auftrag.objects.create(**werte)
-        StatusEreignis.objects.create(
-            auftrag=auftrag, nach_status=AuftragStatus.EINGEGANGEN
-        )
+        StatusEreignis.objects.create(auftrag=auftrag, nach_status=AuftragStatus.EINGEGANGEN)
         return auftrag
 
     return _anlegen
@@ -121,24 +117,18 @@ def test_liste_filtert_nach_status(api, auftrag_factory):
     antwort = api.get(AUFTRAEGE, {"status": "eingegangen"})
 
     assert antwort.status_code == 200
-    assert [zeile["auftragsnummer"] for zeile in antwort.data["results"]] == [
-        offen.auftragsnummer
-    ]
+    assert [zeile["auftragsnummer"] for zeile in antwort.data["results"]] == [offen.auftragsnummer]
 
 
 def test_liste_filtert_nach_verfahren_und_labor(api, auftrag_factory, zweites_labor):
     fraesen = auftrag_factory(verfahren=Verfahren.FRAESEN)
     auftrag_factory(verfahren=Verfahren.SLM, material=Material.TITAN)
-    auftrag_factory(
-        verfahren=Verfahren.SLM, material=Material.TITAN, labor=zweites_labor
-    )
+    auftrag_factory(verfahren=Verfahren.SLM, material=Material.TITAN, labor=zweites_labor)
 
     nach_verfahren = api.get(AUFTRAEGE, {"verfahren": "fraesen"})
     nach_labor = api.get(AUFTRAEGE, {"labor": str(zweites_labor.id)})
 
-    assert [z["auftragsnummer"] for z in nach_verfahren.data["results"]] == [
-        fraesen.auftragsnummer
-    ]
+    assert [z["auftragsnummer"] for z in nach_verfahren.data["results"]] == [fraesen.auftragsnummer]
     assert len(nach_labor.data["results"]) == 1
     assert nach_labor.data["results"][0]["labor"]["id"] == zweites_labor.id
 

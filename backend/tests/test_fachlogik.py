@@ -35,9 +35,7 @@ def auftrag_factory(labor):
             wunschtermin=date(2099, 1, 1),
             status=status,
         )
-        StatusEreignis.objects.create(
-            auftrag=auftrag, nach_status=AuftragStatus.EINGEGANGEN
-        )
+        StatusEreignis.objects.create(auftrag=auftrag, nach_status=AuftragStatus.EINGEGANGEN)
         return auftrag
 
     return _anlegen
@@ -102,9 +100,7 @@ def test_verbotener_uebergang_wird_mit_deutscher_meldung_abgelehnt(auftrag_facto
     with pytest.raises(ValidationError) as fehler:
         services.wechsle_status(auftrag=auftrag, ziel=AuftragStatus.VERSANDT)
 
-    assert "Von Eingegangen ist kein Wechsel nach Versandt möglich." in _meldungen(
-        fehler.value
-    )
+    assert "Von Eingegangen ist kein Wechsel nach Versandt möglich." in _meldungen(fehler.value)
     auftrag.refresh_from_db()
     assert auftrag.status == AuftragStatus.EINGEGANGEN
     assert auftrag.ereignisse.count() == ereignisse_vorher
@@ -231,13 +227,9 @@ def test_teleskop_mit_mundsituation_wird_angenommen(labor):
         (Material.PMMA, Verfahren.SLM),
     ],
 )
-def test_unerlaubte_material_verfahren_kombination_wird_abgelehnt(
-    labor, material, verfahren
-):
+def test_unerlaubte_material_verfahren_kombination_wird_abgelehnt(labor, material, verfahren):
     with pytest.raises(ValidationError) as fehler:
-        services.lege_auftrag_an(
-            daten=_daten(labor, material=material, verfahren=verfahren)
-        )
+        services.lege_auftrag_an(daten=_daten(labor, material=material, verfahren=verfahren))
 
     meldungen = _meldungen(fehler.value)
     assert "wird nicht im Verfahren" in meldungen
@@ -253,12 +245,8 @@ def test_unerlaubte_material_verfahren_kombination_wird_abgelehnt(
         (Material.TITAN, Verfahren.FRAESEN),
     ],
 )
-def test_erlaubte_material_verfahren_kombination_wird_angenommen(
-    labor, material, verfahren
-):
-    auftrag = services.lege_auftrag_an(
-        daten=_daten(labor, material=material, verfahren=verfahren)
-    )
+def test_erlaubte_material_verfahren_kombination_wird_angenommen(labor, material, verfahren):
+    auftrag = services.lege_auftrag_an(daten=_daten(labor, material=material, verfahren=verfahren))
 
     assert auftrag.pk is not None
 

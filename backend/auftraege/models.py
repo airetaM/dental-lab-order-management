@@ -27,9 +27,7 @@ class Labor(models.Model):
 
 
 class Auftrag(models.Model):
-    auftragsnummer = models.CharField(
-        "Auftragsnummer", max_length=14, unique=True, editable=False
-    )
+    auftragsnummer = models.CharField("Auftragsnummer", max_length=14, unique=True, editable=False)
     labor = models.ForeignKey(
         Labor, on_delete=models.PROTECT, related_name="auftraege", verbose_name="Labor"
     )

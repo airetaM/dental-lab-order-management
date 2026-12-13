@@ -24,9 +24,7 @@ STATUSKETTE = [
 
 @pytest.fixture
 def labor():
-    return Labor.objects.create(
-        name="Zahntechnik Testdorf", kundennummer="L-9999", ort="Testdorf"
-    )
+    return Labor.objects.create(name="Zahntechnik Testdorf", kundennummer="L-9999", ort="Testdorf")
 
 
 @pytest.fixture

@@ -32,9 +32,7 @@ def _status_werte(roh: str) -> list[str]:
     werte = [wert.strip() for wert in roh.split(",") if wert.strip()]
     unbekannt = sorted(set(werte) - set(AuftragStatus.values))
     if unbekannt:
-        raise ValidationError(
-            {"status": [f"Unbekannter Status: {', '.join(unbekannt)}."]}
-        )
+        raise ValidationError({"status": [f"Unbekannter Status: {', '.join(unbekannt)}."]})
     return werte
 
 
@@ -49,9 +47,7 @@ def filtere_auftraege(qs, params):
         if not wert:
             continue
         if wert not in erlaubte:
-            raise ValidationError(
-                {feld: [f"Unbekannter Wert für {bezeichnung}: {wert}."]}
-            )
+            raise ValidationError({feld: [f"Unbekannter Wert für {bezeichnung}: {wert}."]})
         qs = qs.filter(**{feld: wert})
 
     if labor := params.get("labor"):
@@ -72,9 +68,7 @@ def filtere_auftraege(qs, params):
 
     if ordering := params.get("ordering"):
         if ordering not in ERLAUBTE_ORDERINGS:
-            raise ValidationError(
-                {"ordering": ["Diese Sortierung ist nicht erlaubt."]}
-            )
+            raise ValidationError({"ordering": ["Diese Sortierung ist nicht erlaubt."]})
         # Zweitschlüssel hält die Reihenfolge bei gleichen Werten stabil.
         qs = qs.order_by(ordering, "auftragsnummer")
 

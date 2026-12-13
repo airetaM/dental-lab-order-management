@@ -257,9 +257,7 @@ def _auftraege_anlegen(labore: dict[str, Labor]) -> list[Auftrag]:
         auftrag = services.lege_auftrag_an(daten=daten)
 
         for ziel, kommentar in eintrag["schritte"]:
-            auftrag = services.wechsle_status(
-                auftrag=auftrag, ziel=ziel, kommentar=kommentar
-            )
+            auftrag = services.wechsle_status(auftrag=auftrag, ziel=ziel, kommentar=kommentar)
 
         # Zeitreise: R5 verbietet vergangene Wunschtermine bei der Anlage, für die
         # Demo brauchen wir aber überfällige Aufträge. Deshalb wird der Termin
@@ -347,6 +345,4 @@ class Command(BaseCommand):
         self._konto_ausgeben()
 
     def _konto_ausgeben(self):
-        self.stdout.write(
-            f"Testkonto: {DEMO_BENUTZER} / {DEMO_PASSWORT} (Token vorhanden)"
-        )
+        self.stdout.write(f"Testkonto: {DEMO_BENUTZER} / {DEMO_PASSWORT} (Token vorhanden)")
