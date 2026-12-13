@@ -3,3 +3,5 @@ pytest==8.*
 pytest-django==4.*
 pytest-cov==6.*
 ruff==0.*
+# Nur für den Attach-Debugger: Task "Backend: Server mit Debug-Port".
+debugpy==1.*

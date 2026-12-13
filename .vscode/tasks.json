@@ -1,0 +1,178 @@
+{
+  "version": "2.0.0",
+  "inputs": [
+    {
+      "id": "pythonExe",
+      "type": "promptString",
+      "description": "Python-Interpreter für backend/.venv (3.12 oder neuer)",
+      "default": "python3.13"
+    }
+  ],
+  "tasks": [
+    {
+      "label": "Backend: einrichten",
+      "type": "shell",
+      "command": "${input:pythonExe} -m venv .venv && .venv/bin/pip install -r requirements-dev.txt",
+      "options": { "cwd": "${workspaceFolder}/backend" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Backend: migrieren",
+      "type": "shell",
+      "command": "${workspaceFolder}/backend/.venv/bin/python manage.py migrate",
+      "options": { "cwd": "${workspaceFolder}/backend" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Backend: Demo-Daten anlegen",
+      "type": "shell",
+      "command": "${workspaceFolder}/backend/.venv/bin/python manage.py seed_demo",
+      "options": { "cwd": "${workspaceFolder}/backend" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Ersteinrichtung: alles",
+      "dependsOrder": "sequence",
+      "dependsOn": [
+        "Datenbank: starten",
+        "Backend: einrichten",
+        "Backend: migrieren",
+        "Backend: Demo-Daten anlegen",
+        "Frontend: installieren"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "Datenbank: starten",
+      "type": "shell",
+      "command": "podman machine start && podman compose up -d db",
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Datenbank: stoppen",
+      "type": "shell",
+      "command": "podman compose down",
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Backend: Server",
+      "type": "shell",
+      "command": "${workspaceFolder}/backend/.venv/bin/python manage.py runserver",
+      "options": { "cwd": "${workspaceFolder}/backend" },
+      "isBackground": true,
+      "problemMatcher": {
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": ".*",
+          "endsPattern": "Starting development server at"
+        }
+      }
+    },
+    {
+      "label": "Backend: Server mit Debug-Port",
+      "type": "shell",
+      "command": "${workspaceFolder}/backend/.venv/bin/python -m debugpy --listen 5678 --wait-for-client manage.py runserver --noreload",
+      "options": { "cwd": "${workspaceFolder}/backend" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Backend: Tests",
+      "type": "shell",
+      "command": "${workspaceFolder}/backend/.venv/bin/python -m pytest -q",
+      "options": { "cwd": "${workspaceFolder}/backend" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Backend: Lint",
+      "type": "shell",
+      "command": "${workspaceFolder}/backend/.venv/bin/python -m ruff check .",
+      "options": { "cwd": "${workspaceFolder}/backend" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Backend: Format prüfen",
+      "type": "shell",
+      "command": "${workspaceFolder}/backend/.venv/bin/python -m ruff format --check .",
+      "options": { "cwd": "${workspaceFolder}/backend" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Frontend: installieren",
+      "type": "shell",
+      "command": "npm install",
+      "options": { "cwd": "${workspaceFolder}/frontend" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Frontend: Dev-Server",
+      "type": "shell",
+      "command": "npm run dev",
+      "options": { "cwd": "${workspaceFolder}/frontend" },
+      "isBackground": true,
+      "problemMatcher": {
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": ".*",
+          "endsPattern": "(ready in|Local:)"
+        }
+      }
+    },
+    {
+      "label": "Frontend: Tests",
+      "type": "shell",
+      "command": "npm run test",
+      "options": { "cwd": "${workspaceFolder}/frontend" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Frontend: Lint",
+      "type": "shell",
+      "command": "npm run lint",
+      "options": { "cwd": "${workspaceFolder}/frontend" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Frontend: Typprüfung",
+      "type": "shell",
+      "command": "npm run type-check",
+      "options": { "cwd": "${workspaceFolder}/frontend" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Frontend: Build",
+      "type": "shell",
+      "command": "npm run build",
+      "options": { "cwd": "${workspaceFolder}/frontend" },
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "Prüfen: alles",
+      "dependsOrder": "parallel",
+      "dependsOn": [
+        "Backend: Tests",
+        "Backend: Lint",
+        "Backend: Format prüfen",
+        "Frontend: Tests",
+        "Frontend: Lint",
+        "Frontend: Typprüfung"
+      ],
+      "group": { "kind": "test", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "Demo: Backend und Frontend",
+      "dependsOrder": "parallel",
+      "dependsOn": ["Backend: Server", "Frontend: Dev-Server"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Demo: Datenbank, Backend, Frontend",
+      "dependsOrder": "sequence",
+      "dependsOn": ["Datenbank: starten", "Demo: Backend und Frontend"],
+      "problemMatcher": []
+    }
+  ]
+}

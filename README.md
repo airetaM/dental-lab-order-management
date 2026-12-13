@@ -96,6 +96,56 @@ npm run test
 npm run build
 ```
 
+Dieselben Aufrufe liegen als VS Code Tasks bereit (`Terminal → Run Task…`).
+
+## VS Code: Tasks und Debuggen
+
+`.vscode/tasks.json` und `.vscode/launch.json` sind eingecheckt; der übrige
+Inhalt von `.vscode/` bleibt ignoriert.
+
+**Erster Start nach dem Klonen:** ein Task genügt – `Ersteinrichtung: alles`
+fragt nach dem Python-Interpreter, startet die Datenbank, legt `.venv` an,
+migriert, seedet und ruft `npm install`.
+
+**Danach jeden Tag:** `Demo: Datenbank, Backend, Frontend` – startet die
+Datenbank, dann Backend und Frontend parallel.
+
+| Task | Wirkung |
+|---|---|
+| `Ersteinrichtung: alles` | Datenbank starten, `.venv` + Abhängigkeiten, `migrate`, `seed_demo`, `npm install` |
+| `Datenbank: starten` / `Datenbank: stoppen` | `podman machine start` und `podman compose up -d db` bzw. `podman compose down` |
+| `Backend: einrichten` / `Backend: migrieren` / `Backend: Demo-Daten anlegen` | die Einzelschritte der Ersteinrichtung |
+| `Backend: Server` | `manage.py runserver` in `backend/` |
+| `Backend: Server mit Debug-Port` | `manage.py runserver` über `debugpy` auf Port 5678, wartet auf den Attach |
+| `Backend: Tests` / `Backend: Lint` / `Backend: Format prüfen` | pytest und ruff |
+| `Frontend: installieren` | `npm install` in `frontend/` |
+| `Frontend: Dev-Server` | `npm run dev` |
+| `Frontend: Tests` / `Frontend: Lint` / `Frontend: Typprüfung` / `Frontend: Build` | die npm-Skripte von oben |
+| `Prüfen: alles` | alle Prüfungen aus Backend und Frontend parallel (Standard-Testtask) |
+| `Demo: Backend und Frontend` | Backend und Frontend parallel, ohne Datenbank-Task |
+| `Demo: Datenbank, Backend, Frontend` | wie oben, aber davor die Datenbank |
+
+`Cmd+Shift+B` startet `Frontend: Build`. `Backend: Server` und
+`Frontend: Dev-Server` laufen im Hintergrund; beenden lassen sie sich über das
+Papierkorb-Symbol im Terminal-Panel. Die Backend-Tasks rufen den Interpreter
+über `.venv/bin/` auf, eine Aktivierung ist also nicht nötig.
+
+### Debuggen (`Run and Debug`, `F5`)
+
+| Konfiguration | Wirkung |
+|---|---|
+| `Backend: Django` | startet `manage.py runserver` mit Debugger, ohne Auto-Reload – Breakpoints greifen |
+| `Backend: aktuellen Test` / `Backend: alle Tests` | pytest unter dem Debugger, Einstieg in Fremdcode erlaubt |
+| `Backend: Attach (Port 5678)` | hängt sich an den Task `Backend: Server mit Debug-Port` |
+| `Frontend: Chrome` | startet Chrome auf `http://localhost:5173` (Dev-Server wird per `preLaunchTask` gestartet), Breakpoints in `src/` |
+| `Demo: Backend und Frontend (Debug)` | Verbindung aus `Backend: Django` und `Frontend: Chrome` |
+
+Der Backend-Debugger nutzt den Python-Debugger der Erweiterung; für den
+Attach-Weg liegt `debugpy` in `requirements-dev.txt`. Der Auto-Reload ist beim
+Debuggen bewusst aus: Nach einer Codeänderung die Session neu starten.
+Läuft `Frontend: Dev-Server` schon, weicht Vite auf Port 5174 aus – dann den
+Task beenden und `Frontend: Chrome` neu starten.
+
 ## Grenzen
 
 - Kein Deployment und kein Produktivbetrieb; die Demo läuft lokal.
