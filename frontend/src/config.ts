@@ -1,20 +1,20 @@
 /**
- * Zentrale Frontend-Konfiguration.
+ * Central frontend configuration.
  *
- * Diese Datei ist die einzige Stelle, an der Zugangsdaten des Testkontos und
- * der Fallback der API-Basis-URL stehen.
+ * This file is the only place for the test account credentials and the API
+ * base URL fallback.
  */
 
-const FALLBACK_API_BASIS = 'http://localhost:8000/api'
+const FALLBACK_API_BASE = 'http://localhost:8000/api'
 
-/** Basis-URL aller API-Aufrufe, aus `VITE_API_BASE_URL` mit lokalem Fallback. */
-export const apiBasisUrl: string = import.meta.env.VITE_API_BASE_URL ?? FALLBACK_API_BASIS
+/** Base URL of all API calls, from `VITE_API_BASE_URL` with a local fallback. */
+export const apiBaseUrl: string = import.meta.env.VITE_API_BASE_URL ?? FALLBACK_API_BASE
 
 /**
- * Zugangsdaten des Testkontos aus `seed_demo`.
- * Sie gehören ausschließlich hierher, damit Demo-Button und Seed nicht auseinanderlaufen.
+ * Credentials of the test account from `seed_demo`.
+ * They belong exclusively here so the demo button and the seed do not drift apart.
  */
-export const DEMO_ZUGANG = {
-  benutzername: 'demo',
-  passwort: 'demo1234',
+export const DEMO_CREDENTIALS = {
+  username: 'demo',
+  password: 'demo1234',
 } as const

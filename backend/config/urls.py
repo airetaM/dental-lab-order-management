@@ -1,10 +1,10 @@
-"""URL-Konfiguration des Backends."""
+"""Backend URL configuration."""
 
 from django.contrib import admin
 from django.urls import include, path
 
 urlpatterns = [
     path("admin/", admin.site.urls),
-    path("api/auth/", include("konten.urls")),
-    path("api/", include("auftraege.urls")),
+    path("api/auth/", include("accounts.urls")),
+    path("api/", include("orders.urls")),
 ]

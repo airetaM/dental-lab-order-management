@@ -6,8 +6,8 @@ Ergänzt `demo-backend/SKILL.md`. Feldnamen sind Vertragsbestandteil – Änderu
 
 ```mermaid
 erDiagram
-    LABOR ||--o{ AUFTRAG : bestellt
-    AUFTRAG ||--o{ STATUSEREIGNIS : dokumentiert
+    LAB ||--o{ ORDER : bestellt
+    ORDER ||--o{ STATUS_EVENT : dokumentiert
 ```
 
 ## Choices (`choices.py`)
@@ -16,63 +16,63 @@ erDiagram
 from django.db import models
 
 
-class Indikation(models.TextChoices):
-    KRONE = "krone", "Krone"
-    BRUECKE = "bruecke", "Brücke"
-    TELESKOP = "teleskop", "Teleskop (Kombitechnik)"
-    STEG = "steg", "Steg"
-    BRUECKE_VERSCHRAUBT = "bruecke_verschraubt", "Verschraubte Brücke"
+class Indication(models.TextChoices):
+    CROWN = "crown", "Krone"
+    BRIDGE = "bridge", "Brücke"
+    TELESCOPE = "telescope", "Teleskop (Kombitechnik)"
+    BAR = "bar", "Steg"
+    SCREWED_BRIDGE = "screwed_bridge", "Verschraubte Brücke"
     ABUTMENT = "abutment", "Abutment"
-    SCHIENE = "schiene", "Schiene"
-    MODELLGUSS = "modellguss", "Modellguss"
+    SPLINT = "splint", "Schiene"
+    CAST_FRAMEWORK = "cast_framework", "Modellguss"
 
 
 class Material(models.TextChoices):
-    ZIRKON_ML = "zirkon_ml", "Zirkon ML"
+    ZIRCONIA_ML = "zirconia_ml", "Zirkon ML"
     COCR = "cocr", "CoCr (gefräst)"
     COCR_HYBRID = "cocr_hybrid", "CoCr Hybrid"
-    TITAN = "titan", "Titan"
+    TITANIUM = "titanium", "Titan"
     PEEK = "peek", "PEEK"
     PMMA = "pmma", "PMMA"
     GOLD = "gold", "Gold"
 
 
-class Verfahren(models.TextChoices):
-    FRAESEN = "fraesen", "Fräsen"
+class Process(models.TextChoices):
+    MILLING = "milling", "Fräsen"
     SLM = "slm", "SLM"
     HYBRID = "hybrid", "Hybrid (SLM + Nachfräsen)"
 
 
-class Prioritaet(models.TextChoices):
+class Priority(models.TextChoices):
     NORMAL = "normal", "Normal"
     EXPRESS = "express", "Express"
 
 
-class AuftragStatus(models.TextChoices):
-    EINGEGANGEN = "eingegangen", "Eingegangen"
-    GEPRUEFT = "geprueft", "Geprüft"
-    IN_FERTIGUNG = "in_fertigung", "In Fertigung"
-    NACHARBEIT = "nacharbeit", "Nacharbeit"
-    VERSANDT = "versandt", "Versandt"
-    ABGESCHLOSSEN = "abgeschlossen", "Abgeschlossen"
-    STORNIERT = "storniert", "Storniert"
+class OrderStatus(models.TextChoices):
+    RECEIVED = "received", "Eingegangen"
+    CHECKED = "checked", "Geprüft"
+    IN_PRODUCTION = "in_production", "In Fertigung"
+    REWORK = "rework", "Nacharbeit"
+    SHIPPED = "shipped", "Versandt"
+    COMPLETED = "completed", "Abgeschlossen"
+    CANCELLED = "cancelled", "Storniert"
 ```
 
 Werte sind `snake_case` und identisch mit dem API-Vertrag. Labels nur hier – nicht im Frontend duplizieren.
 
-## Labor
+## Lab
 
 ```python
 from django.db import models
 from django.db.models import Q
 
 
-class Labor(models.Model):
+class Lab(models.Model):
     name = models.CharField(max_length=120, unique=True)
-    kundennummer = models.CharField(max_length=12, unique=True)
-    ort = models.CharField(max_length=80, blank=True)
-    ansprechpartner = models.CharField(max_length=120, blank=True)
-    aktiv = models.BooleanField(default=True)
+    customer_number = models.CharField(max_length=12, unique=True)
+    city = models.CharField(max_length=80, blank=True)
+    contact_person = models.CharField(max_length=120, blank=True)
+    active = models.BooleanField(default=True)
 
     class Meta:
         verbose_name = "Labor"
@@ -80,67 +80,68 @@ class Labor(models.Model):
         ordering = ["name"]
 
     def __str__(self):
-        return f"{self.name} ({self.kundennummer})"
+        return f"{self.name} ({self.customer_number})"
 ```
 
-## Auftrag
+## Order
 
 ```python
-class Auftrag(models.Model):
-    auftragsnummer = models.CharField(max_length=14, unique=True, editable=False)
-    labor = models.ForeignKey(Labor, on_delete=models.PROTECT, related_name="auftraege")
+class Order(models.Model):
+    order_number = models.CharField(max_length=14, unique=True, editable=False)
+    lab = models.ForeignKey(Lab, on_delete=models.PROTECT, related_name="orders")
 
-    indikation = models.CharField(max_length=20, choices=Indikation.choices)
+    indication = models.CharField(max_length=20, choices=Indication.choices)
     material = models.CharField(max_length=24, choices=Material.choices)
-    verfahren = models.CharField(max_length=12, choices=Verfahren.choices)
+    process = models.CharField(max_length=12, choices=Process.choices)
 
-    stl_mundsituation = models.CharField(max_length=200, blank=True)
-    stl_konstruktion = models.CharField(max_length=200)
-    zahnhilfe = models.CharField(max_length=160, blank=True)
-    angulation_grad = models.PositiveSmallIntegerField(null=True, blank=True)
+    stl_mouth_situation = models.CharField(max_length=200, blank=True)
+    stl_construction = models.CharField(max_length=200)
+    dental_aid = models.CharField(max_length=160, blank=True)
+    angulation_degrees = models.PositiveSmallIntegerField(null=True, blank=True)
 
-    prioritaet = models.CharField(max_length=10, choices=Prioritaet.choices, default=Prioritaet.NORMAL)
-    wunschtermin = models.DateField()
-    status = models.CharField(max_length=20, choices=AuftragStatus.choices, default=AuftragStatus.EINGEGANGEN)
-    kommentar = models.TextField(blank=True, max_length=500)
+    priority = models.CharField(max_length=10, choices=Priority.choices, default=Priority.NORMAL)
+    requested_date = models.DateField()
+    status = models.CharField(max_length=20, choices=OrderStatus.choices, default=OrderStatus.RECEIVED)
+    comment = models.TextField(blank=True, max_length=500)
 
-    erstellt_am = models.DateTimeField(auto_now_add=True)
-    geaendert_am = models.DateTimeField(auto_now=True)
-    abgeschlossen_am = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
-        ordering = ["wunschtermin", "auftragsnummer"]
+        ordering = ["requested_date", "order_number"]
         indexes = [
-            models.Index(fields=["status", "wunschtermin"], name="auftrag_status_termin_idx"),
-            models.Index(fields=["verfahren"], name="auftrag_verfahren_idx"),
+            models.Index(fields=["status", "requested_date"], name="order_status_date_idx"),
+            models.Index(fields=["process"], name="order_process_idx"),
         ]
         constraints = [
             models.CheckConstraint(
-                condition=Q(angulation_grad__isnull=True) | Q(angulation_grad__gte=0, angulation_grad__lte=28),
-                name="angulation_zwischen_0_und_28",
+                condition=Q(angulation_degrees__isnull=True)
+                | Q(angulation_degrees__gte=0, angulation_degrees__lte=28),
+                name="angulation_between_0_and_28",
             ),
         ]
 
     def __str__(self):
-        return f"{self.auftragsnummer} – {self.get_indikation_display()}"
+        return f"{self.order_number} – {self.get_indication_display()}"
 ```
 
-- `abgeschlossen_am` wird im Service gesetzt, sobald `abgeschlossen` erreicht ist (Grundlage für `durchlaufzeit_tage`); bei `storniert` bleibt es leer.
+- `completed_at` wird im Service gesetzt, sobald `completed` erreicht ist (Grundlage für `lead_time_days`); bei `cancelled` bleibt es leer.
 - `status` bewusst **ohne** eigenen Index: er ist die erste Spalte des kombinierten Index.
-- `kommentar` max. 500 Zeichen, in der API mit gleicher Grenze geprüft.
+- `comment` max. 500 Zeichen, in der API mit gleicher Grenze geprüft.
 
-## StatusEreignis
+## StatusEvent
 
 ```python
-class StatusEreignis(models.Model):
-    auftrag = models.ForeignKey(Auftrag, on_delete=models.CASCADE, related_name="ereignisse")
-    von_status = models.CharField(max_length=20, choices=AuftragStatus.choices, blank=True)
-    nach_status = models.CharField(max_length=20, choices=AuftragStatus.choices)
-    kommentar = models.CharField(max_length=200, blank=True)
-    erstellt_am = models.DateTimeField(auto_now_add=True)
+class StatusEvent(models.Model):
+    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="events")
+    from_status = models.CharField(max_length=20, choices=OrderStatus.choices, blank=True)
+    to_status = models.CharField(max_length=20, choices=OrderStatus.choices)
+    comment = models.CharField(max_length=200, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        ordering = ["erstellt_am", "id"]
+        ordering = ["created_at", "id"]
         verbose_name = "Statusereignis"
         verbose_name_plural = "Statusereignisse"
 ```
@@ -151,28 +152,28 @@ Nur anhängen. Admin: `has_add_permission = has_change_permission = has_delete_p
 
 | # | Prüfung | Meldung (Vertrag) | Ort |
 |---|---|---|---|
-| R1 | `stl_konstruktion` nicht leer | „Die STL der Konstruktion ist erforderlich." | `pruefe_auftrag` |
-| R2 | Teleskop ⇒ `stl_mundsituation` | „Teleskoparbeiten benötigen die STL der Mundsituation – das Primärteil wird daraus berechnet." | `pruefe_auftrag` |
-| R3 | Material × Verfahren laut Matrix | „{Material} wird nicht im Verfahren {Verfahren} gefertigt. Möglich: {liste}." | `pruefe_auftrag` |
-| R4 | Angulation 0–28, nur bei `steg`, `bruecke_verschraubt`, `abutment` | „Angulierte Kanäle sind bis 28° möglich." / „Angulation ist nur bei verschraubten Arbeiten relevant." | `pruefe_auftrag` |
-| R5 | `wunschtermin >= heute` | „Der Wunschtermin liegt in der Vergangenheit." | `pruefe_auftrag` |
-| R6 | Übergang laut Tabelle | „Von {von} ist kein Wechsel nach {nach} möglich." | `wechsle_status` |
-| R7 | `storniert` nur mit Kommentar | „Bitte einen Grund für die Stornierung angeben." | `wechsle_status` |
-| R8 | Endzustand ist endgültig | „Der Auftrag ist bereits abgeschlossen." / „Der Auftrag ist storniert." | `wechsle_status` |
+| R1 | `stl_construction` nicht leer | „Die STL der Konstruktion ist erforderlich." | `validate_order` |
+| R2 | Teleskop ⇒ `stl_mouth_situation` | „Teleskoparbeiten benötigen die STL der Mundsituation – das Primärteil wird daraus berechnet." | `validate_order` |
+| R3 | Material × Verfahren laut Matrix | „{Material} wird nicht im Verfahren {Verfahren} gefertigt. Möglich: {liste}." | `validate_order` |
+| R4 | Angulation 0–28, nur bei `bar`, `screwed_bridge`, `abutment` | „Angulierte Kanäle sind bis 28° möglich." / „Angulation ist nur bei verschraubten Arbeiten relevant." | `validate_order` |
+| R5 | `requested_date >= heute` | „Der Wunschtermin liegt in der Vergangenheit." | `validate_order` |
+| R6 | Übergang laut Tabelle | „Von {von} ist kein Wechsel nach {nach} möglich." | `change_status` |
+| R7 | `cancelled` nur mit Kommentar | „Bitte einen Grund für die Stornierung angeben." | `change_status` |
+| R8 | Endzustand ist endgültig | „Der Auftrag ist bereits abgeschlossen." / „Der Auftrag ist storniert." | `change_status` |
 
 R4 gilt auch bei Änderung über `PATCH`; R5 ebenso.
 
 ### Material × Verfahren (Code)
 
 ```python
-ERLAUBTE_VERFAHREN = {
-    Material.ZIRKON_ML: {Verfahren.FRAESEN},
-    Material.COCR: {Verfahren.FRAESEN, Verfahren.SLM},
-    Material.COCR_HYBRID: {Verfahren.HYBRID},
-    Material.TITAN: {Verfahren.FRAESEN, Verfahren.SLM},
-    Material.PEEK: {Verfahren.FRAESEN},
-    Material.PMMA: {Verfahren.FRAESEN},
-    Material.GOLD: {Verfahren.FRAESEN},
+ALLOWED_PROCESSES = {
+    Material.ZIRCONIA_ML: {Process.MILLING},
+    Material.COCR: {Process.MILLING, Process.SLM},
+    Material.COCR_HYBRID: {Process.HYBRID},
+    Material.TITANIUM: {Process.MILLING, Process.SLM},
+    Material.PEEK: {Process.MILLING},
+    Material.PMMA: {Process.MILLING},
+    Material.GOLD: {Process.MILLING},
 }
 ```
 
@@ -181,29 +182,29 @@ Diese Matrix ist bewusst strenger als die Wirklichkeit (Vereinfachung) – als s
 ## Service-Schnittstellen
 
 ```python
-def pruefe_auftrag(daten: dict, auftrag: Auftrag | None = None) -> dict[str, list[str]]: ...
-def lege_auftrag_an(*, daten: dict) -> Auftrag: ...
-def wechsle_status(*, auftrag: Auftrag, ziel: str, kommentar: str = "") -> Auftrag: ...
-def kennzahlen() -> dict: ...
-def _naechste_nummer(jahr: int) -> str: ...
+def validate_order(data: dict, order: Order | None = None) -> dict[str, list[str]]: ...
+def create_order(*, data: dict) -> Order: ...
+def change_status(*, order: Order, target: str, comment: str = "") -> Order: ...
+def get_metrics() -> dict: ...
+def _next_order_number(year: int) -> str: ...
 ```
 
-`pruefe_auftrag` ist rein: keine Schreibzugriffe, keine Seiteneffekte, daher direkt testbar. `daten` enthält bereits validierte Werte (Modellinstanzen/Enums), keine Strings aus dem Request.
+`validate_order` ist rein: keine Schreibzugriffe, keine Seiteneffekte, daher direkt testbar. `data` enthält bereits validierte Werte (Modellinstanzen/Enums), keine Strings aus dem Request.
 
 ### Nummernvergabe
 
 ```python
-def _naechste_nummer(jahr: int) -> str:
-    prefix = f"AU-{jahr}-"
-    letzte = (
-        Auftrag.objects.select_for_update()
-        .filter(auftragsnummer__startswith=prefix)
-        .order_by("-auftragsnummer")
-        .values_list("auftragsnummer", flat=True)
+def _next_order_number(year: int) -> str:
+    prefix = f"AU-{year}-"
+    last = (
+        Order.objects.select_for_update()
+        .filter(order_number__startswith=prefix)
+        .order_by("-order_number")
+        .values_list("order_number", flat=True)
         .first()
     )
-    laufend = int(letzte.rsplit("-", 1)[1]) + 1 if letzte else 1
-    return f"{prefix}{laufend:04d}"
+    sequence = int(last.rsplit("-", 1)[1]) + 1 if last else 1
+    return f"{prefix}{sequence:04d}"
 ```
 
 Nur innerhalb `transaction.atomic()`. Grenze dokumentieren: bei parallelen Schreibern nicht kollisionsfrei – für die Demo ausreichend, produktiv Datenbanksequenz.
@@ -213,27 +214,32 @@ Nur innerhalb `transaction.atomic()`. Grenze dokumentieren: bei parallelen Schre
 ```python
 from django.db.models import Avg, Count, DurationField, ExpressionWrapper, F
 from django.utils import timezone
-from auftraege.choices import AuftragStatus, Prioritaet
+from orders.choices import OrderStatus, Priority
 
-ENDZUSTAENDE = {AuftragStatus.ABGESCHLOSSEN, AuftragStatus.STORNIERT}
+FINAL_STATUSES = {OrderStatus.COMPLETED, OrderStatus.CANCELLED}
 
 
-def kennzahlen() -> dict:
-    heute = timezone.localdate()
-    offene = Auftrag.objects.exclude(status__in=ENDZUSTAENDE)
-    je_status = {s: 0 for s in AuftragStatus.values if s not in ENDZUSTAENDE}
-    je_status.update(dict(offene.values_list("status").annotate(anzahl=Count("id"))))
-    offen_gesamt = offene.count()
-    express = offene.filter(prioritaet=Prioritaet.EXPRESS).count()
-    dauer = Auftrag.objects.filter(abgeschlossen_am__isnull=False).aggregate(
-        mittel=Avg(ExpressionWrapper(F("abgeschlossen_am") - F("erstellt_am"), output_field=DurationField()))
-    )["mittel"]
+def get_metrics() -> dict:
+    today = timezone.localdate()
+    open_orders = Order.objects.exclude(status__in=FINAL_STATUSES)
+    by_status = {s: 0 for s in OrderStatus.values if s not in FINAL_STATUSES}
+    by_status.update(dict(open_orders.values_list("status").annotate(count=Count("id"))))
+    open_total = open_orders.count()
+    express = open_orders.filter(priority=Priority.EXPRESS).count()
+    duration = Order.objects.filter(completed_at__isnull=False).aggregate(
+        average=Avg(
+            ExpressionWrapper(
+                F("completed_at") - F("created_at"), output_field=DurationField()
+            )
+        )
+    )["average"]
     return {
-        "offen_je_status": je_status,
-        "offen_gesamt": offen_gesamt,
-        "express_anteil": round(express / offen_gesamt, 2) if offen_gesamt else 0.0,
-        "ueberfaellig": offene.filter(wunschtermin__lt=heute).count(),
-        "durchlaufzeit_tage": round(dauer.total_seconds() / 86400, 1) if dauer else None,
+        "open_by_status": by_status,
+        "open_total": open_total,
+        "express_open": express,
+        "express_share": round(express / open_total, 2) if open_total else 0.0,
+        "overdue": open_orders.filter(requested_date__lt=today).count(),
+        "lead_time_days": round(duration.total_seconds() / 86400, 1) if duration else None,
     }
 ```
 
@@ -241,43 +247,45 @@ def kennzahlen() -> dict:
 
 | Datensatz | Anzahl | Details |
 |---|---|---|
-| Labore | 3 | `L-1001` Zahntechnik Bergmann (Bensheim), `L-1002` Dentalstudio Rhein-Main (Mainz), `L-1003` Labor Kessler & Söhne (Darmstadt) |
-| Aufträge | 12 | alle Status außer `storniert` mindestens einmal; 2 × `storniert` |
-| Teleskop-Aufträge | 3 | 2 mit Mundsituation (gültig), 1 ohne (Fehlerfall für die Demo) |
-| Express | 2 | einer davon überfällig |
-| Ereignisse | je Auftrag | lückenlose Kette `eingegangen → … → aktueller Status` |
+| Labore | 3 | `L-1001` Labor Nordlicht (Kiel), `L-1002` Labor Rheinaue (Bonn), `L-1003` Labor Alpenblick (Rosenheim) |
+| Aufträge | 12 | alle sieben Status mindestens einmal |
+| Teleskop-Aufträge | 2 | jeweils mit Mundsituation (gültig) |
+| Express | 3 | einer davon überfällig |
+| Ereignisse | je Auftrag | lückenlose Kette `received → … → aktueller Status` |
 
 Ablauf:
 
-1. `--reset`: Aufträge der Demo-Labore und deren Ereignisse löschen (CASCADE), Labore mit `kundennummer__startswith="L-10"` löschen
+1. `--reset`: Aufträge der Demo-Labore und deren Ereignisse löschen (CASCADE), Labore mit `customer_number__startswith="L-10"` löschen
 2. Labore anlegen (`get_or_create`)
-3. Aufträge mit festem Zufall (`random.Random(42)`) und fortlaufenden Nummern **über den Service** anlegen – so entstehen gültige Daten und passende Ereignisse
-4. Fehlende Ereignisse bis zum aktuellen Status ergänzen
+3. Aufträge mit fortlaufenden Nummern **über den Service** anlegen – so entstehen gültige Daten und passende Ereignisse
+4. Statuskette je Auftrag als Ereignisse nachbilden
 5. Zusammenfassung ausgeben
 
-Der Fehlerfall (Teleskop ohne Mundsituation) wird **nicht** in der Datenbank abgelegt, sondern in der Demo über das Formular erzeugt und in `test_regeln.py` geprüft. Die Datenbank enthält nur regelkonforme Aufträge – der Seed erzeugt damit einen konsistenten Zustand.
+Der Fehlerfall (Teleskop ohne Mundsituation) wird **nicht** in der Datenbank abgelegt, sondern in der Demo über das Formular erzeugt und in `test_business_logic.py` geprüft. Die Datenbank enthält nur regelkonforme Aufträge – der Seed erzeugt damit einen konsistenten Zustand.
 
 ## Admin (nur Debug/Demo)
 
 ```python
-@admin.register(Auftrag)
-class AuftragAdmin(admin.ModelAdmin):
-    list_display = ("auftragsnummer", "labor", "indikation", "verfahren", "status", "wunschtermin", "prioritaet")
-    list_filter = ("status", "verfahren", "prioritaet")
-    search_fields = ("auftragsnummer", "labor__name", "zahnhilfe")
-    readonly_fields = ("auftragsnummer", "erstellt_am", "geaendert_am", "abgeschlossen_am")
-    inlines = [StatusEreignisInline]
+@admin.register(Order)
+class OrderAdmin(admin.ModelAdmin):
+    list_display = (
+        "order_number", "lab", "indication", "process", "status", "requested_date", "priority"
+    )
+    list_filter = ("status", "process", "priority")
+    search_fields = ("order_number", "lab__name", "dental_aid")
+    readonly_fields = ("order_number", "created_at", "updated_at", "completed_at")
+    inlines = [StatusEventInline]
 ```
 
-Status im Admin nicht editierbar machen (sonst entstehen Wechsel ohne Ereignis). `has_delete_permission` für `Auftrag` = `False`.
+Status im Admin nicht editierbar machen (sonst entstehen Wechsel ohne Ereignis). `has_delete_permission` für `Order` = `False`.
 
 ## Typische Abfragen (zum Nachschlagen)
 
 | Zweck | QuerySet |
 |---|---|
-| Queue mit Labor | `Auftrag.objects.select_related("labor").exclude(status__in=ENDZUSTAENDE)` |
-| Detail mit Verlauf | `Auftrag.objects.select_related("labor").prefetch_related("ereignisse").get(auftragsnummer=...)` |
-| Überfällig | `offene.filter(wunschtermin__lt=timezone.localdate())` |
-| Je Status | `offene.values("status").annotate(anzahl=Count("id"))` |
-| Durchlaufzeit | `Avg(F("abgeschlossen_am") - F("erstellt_am"))` |
-| Suche | `Q(auftragsnummer__icontains=...) | Q(zahnhilfe__icontains=...) | Q(labor__name__icontains=...)` |
+| Queue mit Labor | `Order.objects.select_related("lab").exclude(status__in=FINAL_STATUSES)` |
+| Detail mit Verlauf | `Order.objects.select_related("lab").prefetch_related("events").get(order_number=...)` |
+| Überfällig | `open_orders.filter(requested_date__lt=timezone.localdate())` |
+| Je Status | `open_orders.values("status").annotate(count=Count("id"))` |
+| Durchlaufzeit | `Avg(F("completed_at") - F("created_at"))` |
+| Suche | `Q(order_number__icontains=...) | Q(dental_aid__icontains=...) | Q(lab__name__icontains=...)` |

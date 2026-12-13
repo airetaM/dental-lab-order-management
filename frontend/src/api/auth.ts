@@ -1,18 +1,16 @@
-import { anfrage } from './client'
-import type { AnmeldeDaten, Benutzer, Sitzung } from '@/types/auth'
+import { request } from './client'
+import type { Credentials, Session, User } from '@/types/auth'
 
-/** Legt ein Konto an und liefert direkt ein Token. */
-export const registrieren = (daten: AnmeldeDaten): Promise<Sitzung> =>
-  anfrage<Sitzung>('/auth/registrieren/', { methode: 'POST', daten })
+/** Create an account and return a token immediately. */
+export const register = (data: Credentials): Promise<Session> =>
+  request<Session>('/auth/register/', { method: 'POST', data })
 
-/** Prüft die Zugangsdaten und liefert das Token. */
-export const anmelden = (daten: AnmeldeDaten): Promise<Sitzung> =>
-  anfrage<Sitzung>('/auth/anmelden/', { methode: 'POST', daten })
+/** Check the credentials and return the token. */
+export const login = (data: Credentials): Promise<Session> =>
+  request<Session>('/auth/login/', { method: 'POST', data })
 
-/** Macht das Token serverseitig ungültig. */
-export const abmelden = (): Promise<void> =>
-  anfrage<void>('/auth/abmelden/', { methode: 'POST' })
+/** Invalidate the token on the server. */
+export const logout = (): Promise<void> => request<void>('/auth/logout/', { method: 'POST' })
 
-/** Liefert das Konto zum gespeicherten Token. */
-export const ladeIch = (): Promise<{ benutzer: Benutzer }> =>
-  anfrage<{ benutzer: Benutzer }>('/auth/ich/')
+/** Return the account for the stored token. */
+export const fetchMe = (): Promise<{ user: User }> => request<{ user: User }>('/auth/me/')

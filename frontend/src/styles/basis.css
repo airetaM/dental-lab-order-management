@@ -14,18 +14,18 @@ body {
 
 body {
   min-height: 100vh;
-  background: var(--farbe-hintergrund);
-  color: var(--farbe-text);
-  font-family: var(--schrift-system);
+  background: var(--color-background);
+  color: var(--color-text);
+  font-family: var(--font-system);
   line-height: 1.5;
 }
 
 :focus-visible {
-  outline: 2px solid var(--farbe-fokus);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 
-/* Nur für Screenreader sichtbar. */
+/* Visible to screen readers only. */
 .sr-only {
   position: absolute;
   width: 1px;

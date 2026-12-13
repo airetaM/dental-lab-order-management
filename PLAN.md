@@ -27,7 +27,7 @@ Kästchen abgehakt sind.
 ## Schritte
 
 - [x] 1. **Grundgerüst** – `compose.yaml` (nur Postgres, über Podman), `backend/` (Django-Projekt + DRF), `frontend/` (Vite + Vue + TS), `.env.example`, `.gitignore`, README-Skelett. Beide Seiten starten leer.
-- [x] 2. **Datenmodell** – `Labor`, `Auftrag`, `StatusEreignis` mit Migrationen, Django-Admin zum Anschauen.
+- [x] 2. **Datenmodell** – `Lab`, `Order`, `StatusEvent` mit Migrationen, Django-Admin zum Anschauen.
 - [x] 3. **Anmeldung im Backend** – Registrierung, Anmeldung, Abmeldung, eigenes Konto abfragen; Token-Auth; alle anderen `/api/`-Endpunkte nur für angemeldete Nutzer. Tests für Registrierung, doppelten Namen, falsches Passwort, Zugriff ohne Token.
 - [x] 4. **Fachlogik** – Statusübergänge und Validierung in `services.py`, Nummernvergabe, pytest dafür.
 - [x] 5. **API** – Liste (Filter, Suche, Sortierung, Paginierung), Detail, Anlegen, Statuswechsel, Stammdaten, Kennzahlen. Tests für die wichtigsten Fälle.
@@ -52,7 +52,7 @@ Kästchen abgehakt sind.
 
 ## Leitlinien (mehr nicht)
 
-- **Domäne:** Ein Dentallabor bestellt Halbzeug (Gerüst, Steg, Abutment, Teleskoparbeit). Status: `eingegangen → geprueft → in_fertigung → nacharbeit → versandt → abgeschlossen`, plus `storniert`.
+- **Domäne:** Ein Dentallabor bestellt Halbzeug (Gerüst, Steg, Abutment, Teleskoparbeit). Status: `received → checked → in_production → rework → shipped → completed`, plus `cancelled`.
 - **Deutsch** in UI, Fehlermeldungen, Doku und Commit-Betreff; technische Bezeichner englisch.
 - **Fachregeln ins Backend**, nicht ins Frontend. Das Frontend zeigt nur, was die API liefert.
 - **Anmeldung:** Django-Nutzer mit Token, kein Rollenmodell. Testkonto `demo` / `demo1234`, angelegt vom Seed-Command und im README genannt. Die Zugangsdaten stehen an genau einer Stelle im Frontend (`src/config.ts`), damit der Demo-Button und der Seed nicht auseinanderlaufen.

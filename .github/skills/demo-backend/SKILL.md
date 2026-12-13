@@ -62,7 +62,7 @@ DATABASES = {
     )
 }
 
-INSTALLED_APPS = [..., "rest_framework", "corsheaders", "auftraege"]
+INSTALLED_APPS = [..., "rest_framework", "corsheaders", "orders", "accounts"]
 MIDDLEWARE = ["corsheaders.middleware.CorsMiddleware", ...]
 CORS_ALLOWED_ORIGINS = os.environ.get("CORS_ALLOWED_ORIGINS", "http://localhost:5173").split(",")
 
@@ -82,7 +82,7 @@ LOGGING = {
     "disable_existing_loggers": False,
     "formatters": {"kurz": {"format": "%(asctime)s %(levelname)s %(name)s %(message)s"}},
     "handlers": {"konsole": {"class": "logging.StreamHandler", "formatter": "kurz"}},
-    "loggers": {"auftraege": {"handlers": ["konsole"], "level": os.environ.get("LOG_LEVEL", "INFO")}},
+    "loggers": {"orders": {"handlers": ["console"], "level": os.environ.get("LOG_LEVEL", "INFO")}},
 }
 ```
 
@@ -103,12 +103,12 @@ LOGGING = {
 
 ## Modelle
 
-- Deutsche Domänennamen (`Auftrag`, `Labor`, `StatusEreignis`), `verbose_name` gesetzt
+- Englische Klassennamen (`Order`, `Lab`, `StatusEvent`), deutsche `verbose_name`
 - Choices als `models.TextChoices` in `choices.py`, Werte `snake_case` (API-Vertrag)
-- `auftragsnummer` eindeutig, `editable=False`, Vergabe im Service
+- `order_number` eindeutig, `editable=False`, Vergabe im Service
 - `Meta.ordering` und `indexes` bewusst setzen (Query-Muster siehe `datenmodell.md`)
-- `on_delete=PROTECT` für `Labor`, `CASCADE` für `StatusEreignis`
-- Status **nie** direkt im Model ändern – immer `services.wechsle_status()`
+- `on_delete=PROTECT` für `Lab`, `CASCADE` für `StatusEvent`
+- Status **nie** direkt im Model ändern – immer `services.change_status()`
 
 Feldliste, Constraints und Indizes: [Datenmodell](./references/datenmodell.md).
 
@@ -117,28 +117,28 @@ Feldliste, Constraints und Indizes: [Datenmodell](./references/datenmodell.md).
 ```python
 from django.db import transaction
 from rest_framework.exceptions import ValidationError
-from auftraege.choices import AuftragStatus
+from orders.choices import OrderStatus
 
-ENDZUSTAENDE = {AuftragStatus.ABGESCHLOSSEN, AuftragStatus.STORNIERT}
+FINAL_STATUSES = {OrderStatus.COMPLETED, OrderStatus.CANCELLED}
 
-UEBERGAENGE = {
-    AuftragStatus.EINGEGANGEN: {AuftragStatus.GEPRUEFT, AuftragStatus.STORNIERT},
-    AuftragStatus.GEPRUEFT: {AuftragStatus.IN_FERTIGUNG, AuftragStatus.STORNIERT},
-    AuftragStatus.IN_FERTIGUNG: {AuftragStatus.NACHARBEIT, AuftragStatus.STORNIERT},
-    AuftragStatus.NACHARBEIT: {AuftragStatus.VERSANDT},
-    AuftragStatus.VERSANDT: {AuftragStatus.ABGESCHLOSSEN},
-    AuftragStatus.ABGESCHLOSSEN: set(),
-    AuftragStatus.STORNIERT: set(),
+ALLOWED_TRANSITIONS = {
+    OrderStatus.RECEIVED: {OrderStatus.CHECKED, OrderStatus.CANCELLED},
+    OrderStatus.CHECKED: {OrderStatus.IN_PRODUCTION, OrderStatus.CANCELLED},
+    OrderStatus.IN_PRODUCTION: {OrderStatus.REWORK, OrderStatus.CANCELLED},
+    OrderStatus.REWORK: {OrderStatus.SHIPPED},
+    OrderStatus.SHIPPED: {OrderStatus.COMPLETED},
+    OrderStatus.COMPLETED: set(),
+    OrderStatus.CANCELLED: set(),
 }
 ```
 
 Regeln:
 
-1. **Regeln prüfen ohne Seiteneffekt**: `pruefe_auftrag(daten, auftrag=None) -> dict[str, list[str]]`. Serializer nutzt das Ergebnis, Tests rufen es direkt.
+1. **Regeln prüfen ohne Seiteneffekt**: `validate_order(data, order=None) -> dict[str, list[str]]`. Serializer nutzt das Ergebnis, Tests rufen es direkt.
 2. **Anlegen** in `transaction.atomic()`, Nummer vergeben, Start-Ereignis schreiben.
-3. **Statuswechsel** in `transaction.atomic()`, Übergang prüfen, `StatusEreignis` schreiben, Logzeile erzeugen.
+3. **Statuswechsel** in `transaction.atomic()`, Übergang prüfen, `StatusEvent` schreiben, Logzeile erzeugen.
 4. **Fehler** als `rest_framework.exceptions.ValidationError` mit deutscher Meldung und Feldbezug:
-   `raise ValidationError({"stl_mundsituation": [R2_MELDUNG]})`
+   `raise ValidationError({"stl_mouth_situation": [R2_MELDUNG]})`
    (Bewusste Kopplung an DRF: die API ist der einzige Konsument. Alternative dokumentieren, nicht umbauen.)
 5. **Aggregate** (Kennzahlen) auch hier, damit die View dünn bleibt.
 
@@ -150,63 +150,61 @@ Zwei Serializer, ein Kontrakt:
 
 | Zweck | Serializer | Besonderheit |
 |---|---|---|
-| Lesen | `AuftragLesenSerializer` | `labor` verschachtelt, `*_anzeige` als `source="get_<feld>_display"`, `ereignisse` nur im Detail |
-| Schreiben | `AuftragSchreibenSerializer` | `labor` als PK-Feld, `status`/`auftragsnummer` read-only |
+| Lesen | `OrderListSerializer` / `OrderDetailSerializer` | `lab` verschachtelt, `*_display` als `source="get_<field>_display"`, `events` nur im Detail |
+| Schreiben | `OrderCreateSerializer` | `lab` als PK-Feld, `status`/`order_number` read-only |
 
 ```python
-class AuftragLesenSerializer(serializers.ModelSerializer):
-    labor = LaborKurzSerializer(read_only=True)
-    indikation_anzeige = serializers.CharField(source="get_indikation_display", read_only=True)
-    material_anzeige = serializers.CharField(source="get_material_display", read_only=True)
-    verfahren_anzeige = serializers.CharField(source="get_verfahren_display", read_only=True)
-    status_anzeige = serializers.CharField(source="get_status_display", read_only=True)
-    ereignisse = StatusEreignisSerializer(many=True, read_only=True)
+class OrderListSerializer(serializers.ModelSerializer):
+    lab = LabSummarySerializer(read_only=True)
+    indication_display = serializers.CharField(source="get_indication_display", read_only=True)
+    material_display = serializers.CharField(source="get_material_display", read_only=True)
+    process_display = serializers.CharField(source="get_process_display", read_only=True)
+    status_display = serializers.CharField(source="get_status_display", read_only=True)
+    events = StatusEventSerializer(many=True, read_only=True)
 
     class Meta:
-        model = Auftrag
+        model = Order
         fields = "__all__"
-        read_only_fields = ("auftragsnummer", "status", "erstellt_am", "geaendert_am", "abgeschlossen_am")
+        read_only_fields = ("order_number", "status", "created_at", "updated_at", "completed_at")
 ```
 
 - **Keine** eigene Fehlerhülle, keine deutsche Feldübersetzung (die UI nutzt `meta/`).
-- `validate()` ruft `services.pruefe_auftrag(...)` und wirft `ValidationError(fehler)`.
-- Labels (`*_anzeige`) kommen aus dem Backend, damit das Frontend sie nicht doppelt pflegt.
+- `validate()` ruft `services.validate_order(...)` und wirft `ValidationError(errors)`.
+- Labels (`*_display`) kommen aus dem Backend, damit das Frontend sie nicht doppelt pflegt.
 
 ## Views
 
 ```python
-class AuftragViewSet(viewsets.ModelViewSet):
-    lookup_field = "auftragsnummer"
-    http_method_names = ["get", "post", "patch", "head", "options"]
-
+class OrderListCreateView(generics.ListCreateAPIView):
     def get_queryset(self):
-        qs = Auftrag.objects.select_related("labor").prefetch_related("ereignisse")
-        if self.action != "list":
-            return qs
-        return filtere_auftraege(qs, self.request.query_params)
+        queryset = Order.objects.select_related("lab")
+        return filter_orders(queryset, self.request.query_params)
 
     def get_serializer_class(self):
-        return AuftragSchreibenSerializer if self.request.method == "POST" else AuftragLesenSerializer
+        return OrderCreateSerializer if self.request.method == "POST" else OrderListSerializer
 
     def create(self, request, *args, **kwargs):
-        eingabe = self.get_serializer(data=request.data)
-        eingabe.is_valid(raise_exception=True)
-        auftrag = services.lege_auftrag_an(daten=eingabe.validated_data)
-        return Response(AuftragLesenSerializer(auftrag).data, status=201)
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        order = services.create_order(data=dict(serializer.validated_data))
+        return Response(OrderDetailSerializer(order).data, status=201)
 
-    @action(detail=True, methods=["post"])
-    def status(self, request, auftragsnummer=None):
-        auftrag = self.get_object()
-        auftrag = services.wechsle_status(
-            auftrag=auftrag,
-            ziel=request.data.get("status"),
-            kommentar=request.data.get("kommentar", ""),
+
+class OrderStatusView(APIView):
+    def post(self, request, order_number):
+        order = get_object_or_404(
+            Order.objects.select_related("lab"), order_number=order_number
         )
-        return Response(AuftragLesenSerializer(auftrag).data)
+        order = services.change_status(
+            order=order,
+            target=request.data.get("status"),
+            comment=request.data.get("comment", ""),
+        )
+        return Response(OrderDetailSerializer(order).data)
 ```
 
-- `select_related("labor")` immer, `prefetch_related("ereignisse")` nur im Detail
-- Listen-Antwort ohne `ereignisse` (Performance), Detail mit
+- `select_related("lab")` immer, `prefetch_related("events")` nur im Detail
+- Listen-Antwort ohne `events` (Performance), Detail mit
 - `DELETE` ist gesperrt – Aufträge werden storniert, nicht gelöscht
 
 ## Anmeldung
@@ -215,10 +213,10 @@ Django-Nutzer plus Token-Auth aus DRF. Kein Rollenmodell – jeder angemeldete N
 
 | Methode | Pfad | Zweck | Antwort |
 |---|---|---|---|
-| `POST` | `/api/auth/registrieren/` | Konto anlegen | `201` mit `{ token, benutzer }` |
-| `POST` | `/api/auth/anmelden/` | Anmelden | `200` mit `{ token, benutzer }` |
-| `POST` | `/api/auth/abmelden/` | Token löschen | `204` |
-| `GET` | `/api/auth/ich/` | Eigenes Konto | `200` mit `{ benutzer }` |
+| `POST` | `/api/auth/register/` | Konto anlegen | `201` mit `{ token, user }` |
+| `POST` | `/api/auth/login/` | Anmelden | `200` mit `{ token, user }` |
+| `POST` | `/api/auth/logout/` | Token löschen | `204` |
+| `GET` | `/api/auth/me/` | Eigenes Konto | `200` mit `{ user }` |
 
 ```python
 # settings.py
@@ -231,9 +229,9 @@ REST_FRAMEWORK = {
 ```
 
 - Die vier Auth-Views bekommen `permission_classes = [AllowAny]` (Abmelden und `ich/` nicht).
-- `benutzer`-Antwort: `{ "id": 1, "benutzername": "demo" }` – kein E-Mail-Versand, keine Bestätigungsmail.
-- Passwortprüfung über `django.contrib.auth.password_validation`, Fehlermeldungen deutsch am Feld `passwort`.
-- Doppelter Name: `400` mit `{ "benutzername": ["Dieser Benutzername ist bereits vergeben."] }`.
+- `user`-Antwort: `{ "id": 1, "username": "demo" }` – kein E-Mail-Versand, keine Bestätigungsmail.
+- Passwortprüfung über `django.contrib.auth.password_validation`, Fehlermeldungen deutsch am Feld `password`.
+- Doppelter Name: `400` mit `{ "username": ["Dieser Benutzername ist bereits vergeben."] }`.
 - Token beim Abmelden löschen, nicht nur im Frontend vergessen.
 - **Testkonto** `demo` / `demo1234` legt `seed_demo` an (idempotent, mit `--reset` neu).
 - Keine Zugangsdaten im Log, kein Token in Logzeilen.
@@ -246,48 +244,55 @@ REST_FRAMEWORK = {
 from django.db.models import Q
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
-from auftraege.choices import AuftragStatus
-from auftraege.services import ENDZUSTAENDE
+from orders.choices import OrderStatus
+from orders.services import FINAL_STATUSES
 
-ERLAUBTE_ORDERINGS = {"wunschtermin", "-wunschtermin", "erstellt_am", "-erstellt_am", "prioritaet"}
+ALLOWED_ORDERINGS = {
+    "requested_date", "-requested_date", "created_at", "-created_at", "priority"
+}
 
-def filtere_auftraege(qs, params):
-    if roh := params.get("status"):
-        werte = [w for w in roh.split(",") if w]
-        unbekannt = set(werte) - set(AuftragStatus.values)
-        if unbekannt:
-            raise ValidationError({"status": [f"Unbekannter Status: {', '.join(sorted(unbekannt))}."]})
-        qs = qs.filter(status__in=werte)
-    for feld in ("verfahren", "material", "indikation", "prioritaet"):
-        if wert := params.get(feld):
-            qs = qs.filter(**{feld: wert})
-    if labor := params.get("labor"):
-        qs = qs.filter(labor_id=labor)
-    if suche := params.get("suche"):
-        qs = qs.filter(
-            Q(auftragsnummer__icontains=suche) | Q(zahnhilfe__icontains=suche) | Q(labor__name__icontains=suche)
+
+def filter_orders(queryset, params):
+    if raw := params.get("status"):
+        values = [value for value in raw.split(",") if value]
+        unknown = set(values) - set(OrderStatus.values)
+        if unknown:
+            raise ValidationError({"status": [f"Unbekannter Status: {', '.join(sorted(unknown))}."]})
+        queryset = queryset.filter(status__in=values)
+    for field in ("process", "material", "indication", "priority"):
+        if value := params.get(field):
+            queryset = queryset.filter(**{field: value})
+    if lab := params.get("lab"):
+        queryset = queryset.filter(lab_id=lab)
+    if search := params.get("search"):
+        queryset = queryset.filter(
+            Q(order_number__icontains=search)
+            | Q(dental_aid__icontains=search)
+            | Q(lab__name__icontains=search)
         )
-    if params.get("ueberfaellig") == "true":
-        qs = qs.exclude(status__in=ENDZUSTAENDE).filter(wunschtermin__lt=timezone.localdate())
+    if params.get("overdue") == "true":
+        queryset = queryset.exclude(status__in=FINAL_STATUSES).filter(
+            requested_date__lt=timezone.localdate()
+        )
     if ordering := params.get("ordering"):
-        if ordering not in ERLAUBTE_ORDERINGS:
+        if ordering not in ALLOWED_ORDERINGS:
             raise ValidationError({"ordering": ["Diese Sortierung ist nicht erlaubt."]})
-        qs = qs.order_by(ordering)
-    return qs
+        queryset = queryset.order_by(ordering)
+    return queryset
 ```
 
 ## Logging für Support
 
 Ziel: Logs auswertbar machen – eine Kernanforderung an Backend-Systeme in Fertigungsumgebungen.
 
-- Logger `auftraege`, Format `zeit level name nachricht`
+- Logger `orders`, Format `zeit level name nachricht`
 - Ereignisse: Anlage, Statuswechsel, abgelehnter Übergang (`warning`), Seed-Lauf
 - **Keine** personenbezogenen Daten, keine vollen Request-Bodies
 - Fachliche IDs (Auftragsnummer, Labor-Kundennummer) ja
 
 ```python
-logger.info("status_wechsel auftrag=%s von=%s nach=%s", auftrag.auftragsnummer, alt, neu)
-logger.warning("status_wechsel_abgelehnt auftrag=%s von=%s nach=%s", auftrag.auftragsnummer, auftrag.status, ziel)
+logger.info("status_change order=%s from=%s to=%s", order.order_number, previous, target)
+logger.warning("status_change_rejected order=%s from=%s to=%s", order.order_number, order.status, target)
 ```
 
 Jede Logzeile, die im Support nützlich ist, gehört zusätzlich mit Fehlerbild in `doku/prozesse.md`.
@@ -317,60 +322,61 @@ Struktur:
 
 | Datei | Inhalt |
 |---|---|
-| `conftest.py` | Fixtures: `labor`, `auftrag_factory`, `api` (DRF-APIClient), `seed` |
-| `test_regeln.py` | R1–R5: Anlage, Material × Verfahren, Angulation, Wunschtermin |
-| `test_statuswechsel.py` | R6–R8: erlaubte/verbotene Übergänge, Ereignis entsteht, Endzustände |
+| `test_business_logic.py` | R1–R5: Anlage, Material × Verfahren, Angulation, Wunschtermin; R6–R8: Übergänge |
+| `test_models.py` | Schema und Ereigniskette |
 | `test_api.py` | Endpunkte, Felder, Fehlerformat, Filter, Paginierung, 404 |
-| `test_kennzahlen.py` | Aggregate gegen bekannte Datenmenge |
+| `test_auth.py` | Registrierung, Anmeldung, Abmeldung, eigenes Konto |
+| `test_seed.py` | Seed idempotent, Statusvielfalt, Testkonto |
+| `test_smoke.py` | Settings und DRF-Installation |
 
 Beispiel:
 
 ```python
 import pytest
 from rest_framework.exceptions import ValidationError
-from auftraege import services
-from auftraege.choices import Indikation, Material, Verfahren
+from orders import services
+from orders.choices import Indication, Material, Process
 
 pytestmark = pytest.mark.django_db
 
 
-def test_teleskop_ohne_mundsituation_wird_abgelehnt(labor):
-    with pytest.raises(ValidationError) as fehler:
-        services.lege_auftrag_an(daten={
-            "labor": labor,
-            "indikation": Indikation.TELESKOP,
+def test_telescope_without_mouth_situation_is_rejected(lab):
+    with pytest.raises(ValidationError) as error:
+        services.create_order(data={
+            "lab": lab,
+            "indication": Indication.TELESCOPE,
             "material": Material.COCR_HYBRID,
-            "verfahren": Verfahren.HYBRID,
-            "stl_konstruktion": "konstruktion.stl",
-            "prioritaet": "normal",
-            "wunschtermin": "2099-01-01",
+            "process": Process.HYBRID,
+            "stl_construction": "konstruktion.stl",
+            "priority": "normal",
+            "requested_date": "2099-01-01",
         })
-    assert "Mundsituation" in str(fehler.value)
+    assert "Mundsituation" in str(error.value)
 
 
-def test_verbotener_uebergang_wird_abgelehnt(auftrag_factory):
-    auftrag = auftrag_factory(status="in_fertigung")
+def test_forbidden_transition_is_rejected(order_factory):
+    order = order_factory(status="in_production")
     with pytest.raises(ValidationError):
-        services.wechsle_status(auftrag=auftrag, ziel="abgeschlossen")
-    auftrag.refresh_from_db()
-    assert auftrag.status == "in_fertigung"
-    assert auftrag.ereignisse.count() == 1
+        services.change_status(order=order, target="completed")
+    order.refresh_from_db()
+    assert order.status == "in_production"
+    assert order.events.count() == 1
 
 
-def test_statuswechsel_schreibt_ereignis(auftrag_factory):
-    auftrag = auftrag_factory(status="eingegangen")
-    services.wechsle_status(auftrag=auftrag, ziel="geprueft", kommentar="Daten plausibel")
-    ereignis = auftrag.ereignisse.last()
-    assert ereignis.von_status == "eingegangen"
-    assert ereignis.nach_status == "geprueft"
+def test_status_change_writes_event(order_factory):
+    order = order_factory(status="received")
+    services.change_status(order=order, target="checked", comment="Daten plausibel")
+    event = order.events.last()
+    assert event.from_status == "received"
+    assert event.to_status == "checked"
 ```
 
 Regeln für Tests:
 
-- Ein Test = ein Verhalten, Name auf Deutsch (`test_..._wird_abgelehnt`)
+- Ein Test = ein Verhalten, Name auf Englisch (`test_..._is_rejected`)
 - Kein Test gegen Implementierungsdetails (kein `mock` auf interne Funktionen)
 - API-Tests prüfen den **Vertrag**: Feldnamen, Statuscodes, Fehlertexte, Paginierung
-- Zeitabhängiges über `freezegun` **nicht** nötig – `wunschtermin` weit in der Zukunft/Vergangenheit wählen
+- Zeitabhängiges über `freezegun` **nicht** nötig – `requested_date` weit in der Zukunft/Vergangenheit wählen
 - Coverage-Ziel: alle Service-Zweige; keine Zahl als Selbstzweck
 
 ## Migrationen
@@ -381,21 +387,21 @@ Regeln für Tests:
 
 ## Performance und Datenbank
 
-- `select_related("labor")` in jeder Auftrags-Query
-- `prefetch_related("ereignisse")` nur im Detail
+- `select_related("lab")` in jeder Auftrags-Query
+- `prefetch_related("events")` nur im Detail
 - Kennzahlen in **einer** Query je Kennzahl, nicht pro Auftrag
-- Indizes: `(status, wunschtermin)`, `verfahren`, `labor` (FK ist indiziert)
+- Indizes: `(status, requested_date)`, `process`, `lab` (FK ist indiziert)
 - Keine Python-Schleife über alle Aufträge für Aggregate
 
 ## Fallstricke
 
 | Fallstrick | Richtig |
 |---|---|
-| Status im Serializer setzen | Nur `services.wechsle_status()` |
+| Status im Serializer setzen | Nur `services.change_status()` |
 | Regel in Serializer **und** Service | Nur im Service |
 | `DELETE` erlauben | `http_method_names` begrenzen |
-| `ereignisse` in der Liste | Nur im Detail |
-| N+1 bei `labor.name` | `select_related` |
+| `events` in der Liste | Nur im Detail |
+| N+1 bei `lab.name` | `select_related` |
 | Zahlen in Python aggregieren | DB-Aggregate |
 | `USE_TZ = False` | `True`, `timezone.localdate()` |
 | Lokale DB über Docker Desktop | Podman: `podman machine start`, `podman compose up -d db` |
@@ -407,7 +413,7 @@ Regeln für Tests:
 | Passwort oder Token im Log | Nie loggen, nur Benutzername |
 | `IsAuthenticated` vergessen | Default in `REST_FRAMEWORK`, Auth-Views explizit `AllowAny` |
 | Token beim Abmelden nur lokal löschen | Serverseitig löschen (`Token.objects.filter(user=...).delete()`) |
-| Registrierung ohne Validierung | `validate_password` von Django nutzen, Fehler am Feld `passwort` |
+| Registrierung ohne Validierung | `validate_password` von Django nutzen, Fehler am Feld `password` |
 | Seed ohne `--reset` | Idempotenz über `--reset` |
 
 ## Definition of Done (Backend)

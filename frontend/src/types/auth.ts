@@ -1,19 +1,19 @@
-/** Formen der Auth-Endpunkte unter `/api/auth/`. */
+/** Shapes of the auth endpoints under `/api/auth/`. */
 
-export interface Benutzer {
+export interface User {
   id: number
-  benutzername: string
+  username: string
 }
 
-export interface Sitzung {
+export interface Session {
   token: string
-  benutzer: Benutzer
+  user: User
 }
 
-/** Eingabe für `POST /api/auth/registrieren/` und `POST /api/auth/anmelden/`. */
-export interface AnmeldeDaten {
-  benutzername: string
-  passwort: string
-  /** Nur bei der Registrierung: die API prüft die Wiederholung serverseitig. */
-  passwort_wiederholung?: string
+/** Input for `POST /api/auth/register/` and `POST /api/auth/login/`. */
+export interface Credentials {
+  username: string
+  password: string
+  /** Registration only: the API checks the confirmation server-side. */
+  password_confirmation?: string
 }

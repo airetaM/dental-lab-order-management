@@ -1,17 +1,17 @@
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import App from './App.vue'
-import { useSitzungStore } from './stores/sitzung'
+import { useSessionStore } from './stores/session'
 import './styles/basis.css'
 
 const app = createApp(App)
 const pinia = createPinia()
 app.use(pinia)
 
-// Gespeichertes Token prüfen, ohne die Oberfläche zu blockieren.
-const sitzung = useSitzungStore(pinia)
-if (sitzung.token) {
-  void sitzung.kontoLaden()
+// Check the stored token without blocking the interface.
+const session = useSessionStore(pinia)
+if (session.token) {
+  void session.loadUser()
 }
 
 app.mount('#app')

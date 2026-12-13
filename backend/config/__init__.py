@@ -1,1 +1,1 @@
-"""Django-Projektkonfiguration für das Labor-Queue-Backend."""
+"""Django project configuration for the Labor-Queue backend."""

@@ -1,8 +1,8 @@
-"""Tests der API: Liste, Filter, Suche, Sortierung, Detail, Anlegen,
-Statuswechsel, Stammdaten und Kennzahlen.
+"""API tests: list, filters, search, ordering, detail, creation,
+status change, master data and metrics.
 
-Geprüft wird der Vertrag – Statuscodes, Feldnamen, Fehlerformat, Paginierung –
-nicht die interne Implementierung.
+What is checked is the contract – status codes, field names, error format,
+pagination – not the internal implementation.
 """
 
 import itertools
@@ -14,333 +14,331 @@ from django.utils import timezone
 from rest_framework.authtoken.models import Token
 from rest_framework.test import APIClient
 
-from auftraege.choices import AuftragStatus, Indikation, Material, Prioritaet, Verfahren
-from auftraege.models import Auftrag, Labor, StatusEreignis
+from orders.choices import Indication, Material, OrderStatus, Priority, Process
+from orders.models import Lab, Order, StatusEvent
 
 pytestmark = pytest.mark.django_db
 
-Benutzer = get_user_model()
+User = get_user_model()
 
-AUFTRAEGE = "/api/auftraege/"
-LABORE = "/api/labore/"
-KENNZAHLEN = "/api/kennzahlen/"
+ORDERS = "/api/orders/"
+LABS = "/api/labs/"
+METRICS = "/api/metrics/"
 
-PASSWORT = "labor-queue-2026"
+PASSWORD = "labor-queue-2026"
 
 
 @pytest.fixture
 def api():
-    benutzer = Benutzer.objects.create_user(username="api-tester", password=PASSWORT)
-    token = Token.objects.create(user=benutzer)
+    user = User.objects.create_user(username="api-tester", password=PASSWORD)
+    token = Token.objects.create(user=user)
     client = APIClient()
     client.credentials(HTTP_AUTHORIZATION=f"Token {token.key}")
     return client
 
 
 @pytest.fixture
-def labor():
-    return Labor.objects.create(name="Zahntechnik Testdorf", kundennummer="L-9001")
+def lab():
+    return Lab.objects.create(name="Zahntechnik Testdorf", customer_number="L-9001")
 
 
 @pytest.fixture
-def zweites_labor():
-    return Labor.objects.create(name="Dentalstudio Teststadt", kundennummer="L-9002", aktiv=False)
+def second_lab():
+    return Lab.objects.create(name="Dentalstudio Teststadt", customer_number="L-9002", active=False)
 
 
 @pytest.fixture
-def auftrag_factory(labor):
-    zaehler = itertools.count(1)
+def order_factory(lab):
+    counter = itertools.count(1)
 
-    def _anlegen(**abweichungen):
-        werte = {
-            "auftragsnummer": f"AU-2099-{next(zaehler):04d}",
-            "labor": labor,
-            "indikation": Indikation.KRONE,
-            "material": Material.ZIRKON_ML,
-            "verfahren": Verfahren.FRAESEN,
-            "stl_konstruktion": "konstruktion.stl",
-            "prioritaet": Prioritaet.NORMAL,
-            "wunschtermin": date(2099, 1, 1),
-            "status": AuftragStatus.EINGEGANGEN,
+    def _create(**overrides):
+        values = {
+            "order_number": f"AU-2099-{next(counter):04d}",
+            "lab": lab,
+            "indication": Indication.CROWN,
+            "material": Material.ZIRCONIA_ML,
+            "process": Process.MILLING,
+            "stl_construction": "konstruktion.stl",
+            "priority": Priority.NORMAL,
+            "requested_date": date(2099, 1, 1),
+            "status": OrderStatus.RECEIVED,
         }
-        werte.update(abweichungen)
-        auftrag = Auftrag.objects.create(**werte)
-        StatusEreignis.objects.create(auftrag=auftrag, nach_status=AuftragStatus.EINGEGANGEN)
-        return auftrag
+        values.update(overrides)
+        order = Order.objects.create(**values)
+        StatusEvent.objects.create(order=order, to_status=OrderStatus.RECEIVED)
+        return order
 
-    return _anlegen
+    return _create
 
 
-def _eingabe(labor_id, **abweichungen):
-    daten = {
-        "labor": labor_id,
-        "indikation": Indikation.KRONE,
-        "material": Material.ZIRKON_ML,
-        "verfahren": Verfahren.FRAESEN,
-        "stl_konstruktion": "konstruktion.stl",
-        "prioritaet": Prioritaet.NORMAL,
-        "wunschtermin": "2099-01-01",
+def _payload(lab_id, **overrides):
+    data = {
+        "lab": lab_id,
+        "indication": Indication.CROWN,
+        "material": Material.ZIRCONIA_ML,
+        "process": Process.MILLING,
+        "stl_construction": "konstruktion.stl",
+        "priority": Priority.NORMAL,
+        "requested_date": "2099-01-01",
     }
-    daten.update(abweichungen)
-    return daten
+    data.update(overrides)
+    return data
 
 
-# --- Zugriff und Paginierung -------------------------------------------------
+# --- Access and pagination -------------------------------------------------
 
 
-def test_liste_ohne_token_wird_abgelehnt():
-    antwort = APIClient().get(AUFTRAEGE)
+def test_list_without_token_is_rejected():
+    response = APIClient().get(ORDERS)
 
-    assert antwort.status_code == 401
-
-
-def test_liste_ist_paginiert_und_ohne_ereignisse(api, auftrag_factory):
-    auftrag_factory()
-    auftrag_factory()
-
-    antwort = api.get(AUFTRAEGE)
-
-    assert antwort.status_code == 200
-    assert set(antwort.data) == {"count", "next", "previous", "results"}
-    assert antwort.data["count"] == 2
-    assert len(antwort.data["results"]) == 2
-    assert "ereignisse" not in antwort.data["results"][0]
+    assert response.status_code == 401
 
 
-# --- Filter, Suche, Sortierung ----------------------------------------------
+def test_list_is_paginated_and_without_events(api, order_factory):
+    order_factory()
+    order_factory()
+
+    response = api.get(ORDERS)
+
+    assert response.status_code == 200
+    assert set(response.data) == {"count", "next", "previous", "results"}
+    assert response.data["count"] == 2
+    assert len(response.data["results"]) == 2
+    assert "events" not in response.data["results"][0]
 
 
-def test_liste_filtert_nach_status(api, auftrag_factory):
-    offen = auftrag_factory(status=AuftragStatus.EINGEGANGEN)
-    auftrag_factory(status=AuftragStatus.IN_FERTIGUNG)
-
-    antwort = api.get(AUFTRAEGE, {"status": "eingegangen"})
-
-    assert antwort.status_code == 200
-    assert [zeile["auftragsnummer"] for zeile in antwort.data["results"]] == [offen.auftragsnummer]
+# --- Filters, search, ordering ---------------------------------------------
 
 
-def test_liste_filtert_nach_verfahren_und_labor(api, auftrag_factory, zweites_labor):
-    fraesen = auftrag_factory(verfahren=Verfahren.FRAESEN)
-    auftrag_factory(verfahren=Verfahren.SLM, material=Material.TITAN)
-    auftrag_factory(verfahren=Verfahren.SLM, material=Material.TITAN, labor=zweites_labor)
+def test_list_filters_by_status(api, order_factory):
+    open_order = order_factory(status=OrderStatus.RECEIVED)
+    order_factory(status=OrderStatus.IN_PRODUCTION)
 
-    nach_verfahren = api.get(AUFTRAEGE, {"verfahren": "fraesen"})
-    nach_labor = api.get(AUFTRAEGE, {"labor": str(zweites_labor.id)})
+    response = api.get(ORDERS, {"status": "received"})
 
-    assert [z["auftragsnummer"] for z in nach_verfahren.data["results"]] == [fraesen.auftragsnummer]
-    assert len(nach_labor.data["results"]) == 1
-    assert nach_labor.data["results"][0]["labor"]["id"] == zweites_labor.id
+    assert response.status_code == 200
+    assert [row["order_number"] for row in response.data["results"]] == [open_order.order_number]
 
 
-def test_unbekannter_filterwert_wird_abgelehnt(api):
-    antwort = api.get(AUFTRAEGE, {"status": "quatsch"})
+def test_list_filters_by_process_and_lab(api, order_factory, second_lab):
+    milling = order_factory(process=Process.MILLING)
+    order_factory(process=Process.SLM, material=Material.TITANIUM)
+    order_factory(process=Process.SLM, material=Material.TITANIUM, lab=second_lab)
 
-    assert antwort.status_code == 400
-    assert antwort.data["status"] == ["Unbekannter Status: quatsch."]
+    by_process = api.get(ORDERS, {"process": "milling"})
+    by_lab = api.get(ORDERS, {"lab": str(second_lab.id)})
 
-
-def test_suche_findet_nummer_und_labor(api, auftrag_factory, zweites_labor):
-    gesucht = auftrag_factory()
-    auftrag_factory(labor=zweites_labor)
-
-    nach_nummer = api.get(AUFTRAEGE, {"suche": gesucht.auftragsnummer})
-    nach_labor = api.get(AUFTRAEGE, {"suche": "testdorf"})
-
-    assert [z["id"] for z in nach_nummer.data["results"]] == [gesucht.id]
-    assert [z["id"] for z in nach_labor.data["results"]] == [gesucht.id]
+    assert [row["order_number"] for row in by_process.data["results"]] == [milling.order_number]
+    assert len(by_lab.data["results"]) == 1
+    assert by_lab.data["results"][0]["lab"]["id"] == second_lab.id
 
 
-def test_sortierung_nach_wunschtermin(api, auftrag_factory):
-    frueh = auftrag_factory(wunschtermin=date(2099, 1, 1))
-    spaet = auftrag_factory(wunschtermin=date(2099, 6, 1))
+def test_unknown_filter_value_is_rejected(api):
+    response = api.get(ORDERS, {"status": "nonsense"})
 
-    aufsteigend = api.get(AUFTRAEGE, {"ordering": "wunschtermin"})
-    absteigend = api.get(AUFTRAEGE, {"ordering": "-wunschtermin"})
-
-    assert [z["id"] for z in aufsteigend.data["results"]] == [frueh.id, spaet.id]
-    assert [z["id"] for z in absteigend.data["results"]] == [spaet.id, frueh.id]
+    assert response.status_code == 400
+    assert response.data["status"] == ["Unbekannter Status: nonsense."]
 
 
-def test_nicht_erlaubte_sortierung_wird_abgelehnt(api):
-    antwort = api.get(AUFTRAEGE, {"ordering": "kommentar"})
+def test_search_finds_number_and_lab(api, order_factory, second_lab):
+    searched = order_factory()
+    order_factory(lab=second_lab)
 
-    assert antwort.status_code == 400
-    assert antwort.data["ordering"] == ["Diese Sortierung ist nicht erlaubt."]
+    by_number = api.get(ORDERS, {"search": searched.order_number})
+    by_lab = api.get(ORDERS, {"search": "testdorf"})
+
+    assert [row["id"] for row in by_number.data["results"]] == [searched.id]
+    assert [row["id"] for row in by_lab.data["results"]] == [searched.id]
+
+
+def test_ordering_by_requested_date(api, order_factory):
+    early = order_factory(requested_date=date(2099, 1, 1))
+    late = order_factory(requested_date=date(2099, 6, 1))
+
+    ascending = api.get(ORDERS, {"ordering": "requested_date"})
+    descending = api.get(ORDERS, {"ordering": "-requested_date"})
+
+    assert [row["id"] for row in ascending.data["results"]] == [early.id, late.id]
+    assert [row["id"] for row in descending.data["results"]] == [late.id, early.id]
+
+
+def test_disallowed_ordering_is_rejected(api):
+    response = api.get(ORDERS, {"ordering": "comment"})
+
+    assert response.status_code == 400
+    assert response.data["ordering"] == ["Diese Sortierung ist nicht erlaubt."]
 
 
 # --- Detail ------------------------------------------------------------------
 
 
-def test_detail_liefert_ereignisse_und_labor(api, auftrag_factory, labor):
-    auftrag = auftrag_factory()
+def test_detail_returns_events_and_lab(api, order_factory, lab):
+    order = order_factory()
 
-    antwort = api.get(f"{AUFTRAEGE}{auftrag.auftragsnummer}/")
+    response = api.get(f"{ORDERS}{order.order_number}/")
 
-    assert antwort.status_code == 200
-    assert antwort.data["auftragsnummer"] == auftrag.auftragsnummer
-    assert antwort.data["labor"] == {
-        "id": labor.id,
-        "name": labor.name,
-        "kundennummer": labor.kundennummer,
+    assert response.status_code == 200
+    assert response.data["order_number"] == order.order_number
+    assert response.data["lab"] == {
+        "id": lab.id,
+        "name": lab.name,
+        "customer_number": lab.customer_number,
     }
-    assert antwort.data["status_anzeige"] == "Eingegangen"
-    assert [e["nach_status"] for e in antwort.data["ereignisse"]] == ["eingegangen"]
+    assert response.data["status_display"] == "Eingegangen"
+    assert [event["to_status"] for event in response.data["events"]] == ["received"]
 
 
-def test_unbekannter_auftrag_ist_404(api):
-    antwort = api.get(f"{AUFTRAEGE}AU-2099-9999/")
+def test_unknown_order_is_404(api):
+    response = api.get(f"{ORDERS}AU-2099-9999/")
 
-    assert antwort.status_code == 404
-
-
-# --- Anlegen -----------------------------------------------------------------
+    assert response.status_code == 404
 
 
-def test_anlegen_vergibt_nummer_und_schreibt_start_ereignis(api, labor):
-    antwort = api.post(
-        AUFTRAEGE, _eingabe(labor.id, kommentar="Bitte eilig prüfen."), format="json"
-    )
-
-    assert antwort.status_code == 201
-    assert antwort.data["auftragsnummer"].startswith(f"AU-{timezone.localdate().year}-")
-    assert antwort.data["status"] == AuftragStatus.EINGEGANGEN
-    assert antwort.data["kommentar"] == "Bitte eilig prüfen."
-    assert [e["nach_status"] for e in antwort.data["ereignisse"]] == ["eingegangen"]
-    assert antwort.headers["Location"].endswith(f"/api/auftraege/{antwort.data['auftragsnummer']}/")
-
-    auftrag = Auftrag.objects.get(auftragsnummer=antwort.data["auftragsnummer"])
-    assert auftrag.ereignisse.count() == 1
+# --- Creation -----------------------------------------------------------------
 
 
-def test_anlegen_ohne_mundsituation_wird_am_feld_abgelehnt(api, labor):
-    antwort = api.post(
-        AUFTRAEGE,
-        _eingabe(
-            labor.id,
-            indikation=Indikation.TELESKOP,
+def test_creation_assigns_number_and_writes_start_event(api, lab):
+    response = api.post(ORDERS, _payload(lab.id, comment="Bitte eilig prüfen."), format="json")
+
+    assert response.status_code == 201
+    assert response.data["order_number"].startswith(f"AU-{timezone.localdate().year}-")
+    assert response.data["status"] == OrderStatus.RECEIVED
+    assert response.data["comment"] == "Bitte eilig prüfen."
+    assert [event["to_status"] for event in response.data["events"]] == ["received"]
+    assert response.headers["Location"].endswith(f"/api/orders/{response.data['order_number']}/")
+
+    order = Order.objects.get(order_number=response.data["order_number"])
+    assert order.events.count() == 1
+
+
+def test_creation_without_mouth_situation_is_rejected_at_the_field(api, lab):
+    response = api.post(
+        ORDERS,
+        _payload(
+            lab.id,
+            indication=Indication.TELESCOPE,
             material=Material.COCR_HYBRID,
-            verfahren=Verfahren.HYBRID,
+            process=Process.HYBRID,
         ),
         format="json",
     )
 
-    assert antwort.status_code == 400
-    assert "Mundsituation" in antwort.data["stl_mundsituation"][0]
-    assert Auftrag.objects.count() == 0
+    assert response.status_code == 400
+    assert "Mundsituation" in response.data["stl_mouth_situation"][0]
+    assert Order.objects.count() == 0
 
 
-def test_anlegen_mit_unbekanntem_labor_wird_am_feld_abgelehnt(api):
-    antwort = api.post(AUFTRAEGE, _eingabe(9999), format="json")
+def test_creation_with_unknown_lab_is_rejected_at_the_field(api):
+    response = api.post(ORDERS, _payload(9999), format="json")
 
-    assert antwort.status_code == 400
-    assert "labor" in antwort.data
-    assert Auftrag.objects.count() == 0
-
-
-# --- Statuswechsel -----------------------------------------------------------
+    assert response.status_code == 400
+    assert "lab" in response.data
+    assert Order.objects.count() == 0
 
 
-def test_erlaubter_statuswechsel_schreibt_ereignis(api, auftrag_factory):
-    auftrag = auftrag_factory(status=AuftragStatus.EINGEGANGEN)
+# --- Status change -----------------------------------------------------------
 
-    antwort = api.post(
-        f"{AUFTRAEGE}{auftrag.auftragsnummer}/status/",
-        {"status": "geprueft", "kommentar": "Unterlagen vollständig."},
+
+def test_allowed_status_change_writes_event(api, order_factory):
+    order = order_factory(status=OrderStatus.RECEIVED)
+
+    response = api.post(
+        f"{ORDERS}{order.order_number}/status/",
+        {"status": "checked", "comment": "Unterlagen vollständig."},
         format="json",
     )
 
-    assert antwort.status_code == 200
-    assert antwort.data["status"] == "geprueft"
-    assert [e["nach_status"] for e in antwort.data["ereignisse"]] == [
-        "eingegangen",
-        "geprueft",
+    assert response.status_code == 200
+    assert response.data["status"] == "checked"
+    assert [event["to_status"] for event in response.data["events"]] == [
+        "received",
+        "checked",
     ]
 
-    auftrag.refresh_from_db()
-    assert auftrag.status == AuftragStatus.GEPRUEFT
-    assert auftrag.ereignisse.count() == 2
+    order.refresh_from_db()
+    assert order.status == OrderStatus.CHECKED
+    assert order.events.count() == 2
 
 
-def test_verbotener_statuswechsel_wird_abgelehnt(api, auftrag_factory):
-    auftrag = auftrag_factory(status=AuftragStatus.EINGEGANGEN)
+def test_forbidden_status_change_is_rejected(api, order_factory):
+    order = order_factory(status=OrderStatus.RECEIVED)
 
-    antwort = api.post(
-        f"{AUFTRAEGE}{auftrag.auftragsnummer}/status/",
-        {"status": "abgeschlossen"},
+    response = api.post(
+        f"{ORDERS}{order.order_number}/status/",
+        {"status": "completed"},
         format="json",
     )
 
-    assert antwort.status_code == 400
-    assert antwort.data["status"] == [
+    assert response.status_code == 400
+    assert response.data["status"] == [
         "Von Eingegangen ist kein Wechsel nach Abgeschlossen möglich."
     ]
 
-    auftrag.refresh_from_db()
-    assert auftrag.status == AuftragStatus.EINGEGANGEN
-    assert auftrag.ereignisse.count() == 1
+    order.refresh_from_db()
+    assert order.status == OrderStatus.RECEIVED
+    assert order.events.count() == 1
 
 
-def test_stornieren_ohne_grund_wird_am_kommentar_abgelehnt(api, auftrag_factory):
-    auftrag = auftrag_factory()
+def test_cancelling_without_reason_is_rejected_at_the_comment(api, order_factory):
+    order = order_factory()
 
-    antwort = api.post(
-        f"{AUFTRAEGE}{auftrag.auftragsnummer}/status/",
-        {"status": "storniert"},
+    response = api.post(
+        f"{ORDERS}{order.order_number}/status/",
+        {"status": "cancelled"},
         format="json",
     )
 
-    assert antwort.status_code == 400
-    assert antwort.data["kommentar"] == ["Bitte einen Grund für die Stornierung angeben."]
-    auftrag.refresh_from_db()
-    assert auftrag.status == AuftragStatus.EINGEGANGEN
+    assert response.status_code == 400
+    assert response.data["comment"] == ["Bitte einen Grund für die Stornierung angeben."]
+    order.refresh_from_db()
+    assert order.status == OrderStatus.RECEIVED
 
 
-# --- Stammdaten --------------------------------------------------------------
+# --- Master data --------------------------------------------------------------
 
 
-def test_labore_liste_und_filter_auf_aktive(api, labor, zweites_labor):
-    alle = api.get(LABORE)
-    aktive = api.get(LABORE, {"aktiv": "true"})
-    ungueltig = api.get(LABORE, {"aktiv": "vielleicht"})
+def test_lab_list_and_filter_for_active(api, lab, second_lab):
+    all_labs = api.get(LABS)
+    active_labs = api.get(LABS, {"active": "true"})
+    invalid = api.get(LABS, {"active": "maybe"})
 
-    assert alle.status_code == 200
-    assert alle.data["count"] == 2
-    assert [zeile["kundennummer"] for zeile in aktive.data["results"]] == ["L-9001"]
-    assert ungueltig.status_code == 400
-    assert ungueltig.data["aktiv"] == ["Erlaubt sind true oder false."]
-
-
-# --- Kennzahlen --------------------------------------------------------------
+    assert all_labs.status_code == 200
+    assert all_labs.data["count"] == 2
+    assert [row["customer_number"] for row in active_labs.data["results"]] == ["L-9001"]
+    assert invalid.status_code == 400
+    assert invalid.data["active"] == ["Erlaubt sind true oder false."]
 
 
-def test_kennzahlen_liefern_erwartete_werte(api, auftrag_factory):
-    auftrag_factory(status=AuftragStatus.EINGEGANGEN, wunschtermin=date(2020, 1, 1))
-    auftrag_factory(
-        status=AuftragStatus.GEPRUEFT,
-        wunschtermin=date(2099, 1, 1),
-        prioritaet=Prioritaet.EXPRESS,
+# --- Metrics ------------------------------------------------------------------
+
+
+def test_metrics_return_expected_values(api, order_factory):
+    order_factory(status=OrderStatus.RECEIVED, requested_date=date(2020, 1, 1))
+    order_factory(
+        status=OrderStatus.CHECKED,
+        requested_date=date(2099, 1, 1),
+        priority=Priority.EXPRESS,
     )
-    abgeschlossen = auftrag_factory(status=AuftragStatus.ABGESCHLOSSEN)
-    auftrag_factory(status=AuftragStatus.STORNIERT)
+    completed = order_factory(status=OrderStatus.COMPLETED)
+    order_factory(status=OrderStatus.CANCELLED)
 
     start = timezone.now() - timedelta(days=2)
-    Auftrag.objects.filter(pk=abgeschlossen.pk).update(
-        erstellt_am=start, abgeschlossen_am=start + timedelta(days=2)
+    Order.objects.filter(pk=completed.pk).update(
+        created_at=start, completed_at=start + timedelta(days=2)
     )
 
-    antwort = api.get(KENNZAHLEN)
+    response = api.get(METRICS)
 
-    assert antwort.status_code == 200
-    assert antwort.data["offen_gesamt"] == 2
-    assert antwort.data["offen_je_status"] == {
-        "eingegangen": 1,
-        "geprueft": 1,
-        "in_fertigung": 0,
-        "nacharbeit": 0,
-        "versandt": 0,
+    assert response.status_code == 200
+    assert response.data["open_total"] == 2
+    assert response.data["open_by_status"] == {
+        "received": 1,
+        "checked": 1,
+        "in_production": 0,
+        "rework": 0,
+        "shipped": 0,
     }
-    assert antwort.data["express_offen"] == 1
-    assert antwort.data["express_anteil"] == 0.5
-    assert antwort.data["ueberfaellig"] == 1
-    assert antwort.data["durchlaufzeit_tage"] == 2.0
+    assert response.data["express_open"] == 1
+    assert response.data["express_share"] == 0.5
+    assert response.data["overdue"] == 1
+    assert response.data["lead_time_days"] == 2.0

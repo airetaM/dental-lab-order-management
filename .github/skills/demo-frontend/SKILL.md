@@ -139,70 +139,100 @@ export default tseslint.config(
 `src/types/` ist die **einzige** Stelle, an der API-Formen als Typ stehen. Sie spiegeln die Antworten des Backends.
 
 ```ts
-// src/types/auftraege.ts
-export type Status = 'eingegangen' | 'geprueft' | 'in_fertigung' | 'nacharbeit' | 'versandt' | 'abgeschlossen' | 'storniert'
+// src/types/orders.ts
+export type OrderStatus =
+  | 'received'
+  | 'checked'
+  | 'in_production'
+  | 'rework'
+  | 'shipped'
+  | 'completed'
+  | 'cancelled'
 
-export interface Wahl { wert: string; anzeige: string }
+export type Priority = 'normal' | 'express'
 
-export interface LaborKurz { id: number; name: string; kundennummer: string }
+export interface LabSummary { id: number; name: string; customer_number: string }
 
-export interface StatusEreignis {
-  von_status: Status | null
-  nach_status: Status
-  kommentar: string
-  erstellt_am: string
+export interface StatusEvent {
+  id: number
+  from_status: OrderStatus | ''
+  from_status_display: string
+  to_status: OrderStatus
+  to_status_display: string
+  comment: string
+  created_at: string
 }
 
-export interface Auftrag {
-  auftragsnummer: string
-  labor: LaborKurz
-  indikation: string
-  indikation_anzeige: string
+export interface Order {
+  id: number
+  order_number: string
+  lab: LabSummary
+  indication: string
+  indication_display: string
   material: string
-  material_anzeige: string
-  verfahren: string
-  verfahren_anzeige: string
-  stl_mundsituation: string
-  stl_konstruktion: string
-  zahnhilfe: string
-  angulation_grad: number | null
-  prioritaet: 'normal' | 'express'
-  wunschtermin: string
-  status: Status
-  status_anzeige: string
-  kommentar: string
-  erstellt_am: string
-  geaendert_am: string
-  ereignisse?: StatusEreignis[]
+  material_display: string
+  process: string
+  process_display: string
+  stl_mouth_situation: string
+  stl_construction: string
+  dental_aid: string
+  angulation_degrees: number | null
+  priority: Priority
+  priority_display: string
+  requested_date: string
+  status: OrderStatus
+  status_display: string
+  comment: string
+  created_at: string
+  updated_at: string
+  completed_at: string | null
 }
 
-export interface AuftragFilter {
-  status: Status[]
-  verfahren: string
+export interface OrderDetail extends Order {
+  events: StatusEvent[]
+}
+
+export interface NewOrder {
+  lab: number
+  indication: string
+  material: string
+  process: string
+  stl_mouth_situation: string
+  stl_construction: string
+  dental_aid: string
+  angulation_degrees?: number | null
+  priority: Priority
+  requested_date: string
+  comment: string
+}
+
+export interface OrderFilter {
+  status?: OrderStatus[]
+  process?: string
   material?: string
-  indikation?: string
-  prioritaet?: string
-  labor: string
-  suche: string
-  ordering: string
+  indication?: string
+  priority?: Priority
+  lab?: number
+  search?: string
+  overdue?: boolean
+  ordering?: string
+  page?: number
 }
 
-export interface Paginiert<T> { count: number; next: string | null; previous: string | null; results: T[] }
-
-export interface Kennzahlen {
-  offen_je_status: Record<string, number>
-  offen_gesamt: number
-  express_anteil: number
-  ueberfaellig: number
-  durchlaufzeit_tage: number | null
+export interface Paginated<T> {
+  count: number
+  next: string | null
+  previous: string | null
+  results: T[]
 }
 
-export interface Meta {
-  indikationen: Wahl[]
-  materialien: Wahl[]
-  verfahren: Wahl[]
-  status: Wahl[]
-  uebergaenge: Record<string, string[]>
+export interface Metrics {
+  open_by_status: Record<string, number>
+  open_total: number
+  express_open: number
+  express_share: number
+  overdue: number
+  lead_time_days: number | null
 }
 ```
 
@@ -212,12 +242,12 @@ Regeln: `type` für Unionen, `interface` für Objekte; `import type` verwenden (
 
 ```
 App.vue
-  ├─ AnmeldeAnsicht.vue               (nur wenn keine Sitzung)
-  └─ KennzahlenLeiste / FilterLeiste / AuftragTabelle / AuftragDetail / AuftragFormular
-        └─ stores/auftraege.ts        (Zustand + Aktionen, keine DOM-Kenntnis)
-        └─ stores/sitzung.ts          (Token + angemeldeter Nutzer)
-              └─ api/auftraege.ts     (Endpunkte, Query-Bau, typisierte Rückgaben)
-              └─ api/auth.ts          (registrieren, anmelden, abmelden, ich)
+  ├─ LoginView.vue                    (nur wenn keine Sitzung)
+  └─ QueueView / OrderDetail / OrderForm
+        └─ stores/orders.ts           (Zustand + Aktionen, keine DOM-Kenntnis)
+        └─ stores/session.ts          (Token + angemeldeter Nutzer)
+              └─ api/orders.ts        (Endpunkte, Query-Bau, typisierte Rückgaben)
+              └─ api/auth.ts          (register, login, logout, fetchMe)
                     └─ api/client.ts  (axios-Instanz, Token-Header, Fehler-Normalisierung)
                           └─ types/   (API-Formen)
 ```
@@ -228,9 +258,9 @@ Regeln:
 2. **Store kennt keine Komponenten.** Keine Refs auf DOM, keine Events.
 3. **API-Modul kennt keine UI.** Nur Pfade, Parameter, typisierte Datenformen.
 4. **Server filtert.** Filter, Suche, Sortierung als Query-Parameter – nicht im Client nachfiltern.
-5. **Backend entscheidet über Statusübergänge.** Die UI nutzt `meta.uebergaenge`, um Buttons zu deaktivieren, baut die Logik aber nicht nach.
+5. **Backend entscheidet über Statusübergänge.** Die UI bietet alle Status außer dem aktuellen an; die Gültigkeit prüft der Server.
 6. **Antworttypen kommen aus `types/`**, nicht aus `any` und nicht aus dem Store abgeleitet.
-7. **Sitzung entscheidet, was gerendert wird.** `App.vue` zeigt `AnmeldeAnsicht` oder die Queue – kein Router nötig.
+7. **Sitzung entscheidet, was gerendert wird.** `App.vue` zeigt `LoginView` oder die Queue – kein Router nötig.
 
 ## Anmeldung
 
@@ -239,17 +269,17 @@ Ein Sitzungs-Store, ein Token, keine Rollen.
 | Teil | Inhalt |
 |---|---|
 | Token | `localStorage` unter `laborqueue.token`; beim Start lesen, bei `401` löschen |
-| Client | Request-Interceptor setzt `Authorization: Token <token>`; Response-Interceptor leitet `401` an den Sitzungs-Store |
-| Store | `stores/sitzung.ts`: `benutzer`, `token`, `laden`, `fehler`, `angemeldet` (Getter), `anmelden()`, `registrieren()`, `abmelden()`, `ladeSitzung()` |
-| Ansicht | `AnmeldeAnsicht.vue`: Modus „Anmelden" / „Registrieren" umschaltbar, Feldfehler aus der API am Feld |
-| **Demo-Button** | „Demo-Zugang verwenden" – trägt Benutzername und Passwort aus `src/config.ts` ein und ruft `anmelden()` direkt auf |
+| Client | Request-Interceptor setzt `Authorization: Token <token>`; Response-Interceptor leitet `401` an den Session-Store |
+| Store | `stores/session.ts`: `user`, `token`, `loading`, `error`, `fieldErrors`, `isAuthenticated` (Getter), `login()`, `register()`, `logout()`, `loadUser()` |
+| Ansicht | `LoginView.vue`: Modus „Anmelden" / „Registrieren" umschaltbar, Feldfehler aus der API am Feld |
+| **Demo-Button** | „Demo-Zugang verwenden" – trägt Benutzername und Passwort aus `src/config.ts` ein und ruft `login()` direkt auf |
 
 Regeln:
 
-- Zugangsdaten des Testkontos stehen **nur** in `src/config.ts` (`DEMO_ZUGANG`), nie in Komponenten verstreut.
+- Zugangsdaten des Testkontos stehen **nur** in `src/config.ts` (`DEMO_CREDENTIALS`), nie in Komponenten verstreut.
 - Der Demo-Button füllt die Felder sichtbar, bevor er anmeldet – so sieht man in der Demo, was passiert.
-- Nach `anmelden()`: Sitzung setzen, `ladeAuftraege()` und `ladeKennzahlen()` starten.
-- `abmelden()`: Endpunkt aufrufen, Token lokal löschen, Stores zurücksetzen.
+- Nach `login()`: Sitzung setzen, `loadOrders()` und `loadMetrics()` starten.
+- `logout()`: Endpunkt aufrufen, Token lokal löschen, Stores zurücksetzen.
 - Fehler beim Anmelden (401) heißen „Benutzername oder Passwort ist falsch." – nicht „Unauthorized".
 - Kein Token in `console.log`, keine Zugangsdaten in Fehlermeldungen.
 - Rate-Limiting, „Passwort vergessen", E-Mail-Bestätigung: nicht im Umfang.
@@ -260,8 +290,8 @@ Eine `axios`-Instanz, ein Fehlertyp, eine Basis-URL:
 
 - Basis aus `VITE_API_BASE_URL`, Fallback `http://localhost:8000/api`, Timeout 10 s
 - Request-Interceptor setzt `Authorization: Token <token>`, wenn ein Token gespeichert ist
-- `anfrage<T>()` ist der einzige Exportweg: `axios`-Fehler werden zu `ApiFehler { status, message, felder }`
-- `felder` enthält DRF-Feldfehler als `{ feldname: "Text mit Leerzeichen getrennt" }`
+- `request<T>()` ist der einzige Exportweg: `axios`-Fehler werden zu `ApiError { status, message, fields }`
+- `fields` enthält DRF-Feldfehler als `{ feldname: "Text mit Leerzeichen getrennt" }`
 - `detail` wird zur allgemeinen Meldung; Netzwerkfehler bekommen „Der Server ist nicht erreichbar."
 - `401` → Token verwerfen und Sitzung beenden; **kein** Retry, keine automatische Wiederholung
 - Interceptor **nur** für Header und `401` – keine Fehlerlogik verstecken
@@ -270,43 +300,39 @@ Vorlage: [Komponenten- und Datenmuster](./references/komponenten-muster.md#api-c
 
 ## Store (Pinia, Setup-Style)
 
-Ein Store `useAuftraegeStore` mit typisiertem Zustand:
+Ein Store `useOrdersStore` mit typisiertem Zustand:
 
 | Teil | Typ / Inhalt |
 |---|---|
-| Zustand | `auftraege: Ref<Auftrag[]>`, `gesamt: Ref<number>`, `ausgewaehlt: Ref<Auftrag \| null>`, `kennzahlen: Ref<Kennzahlen \| null>`, `meta: Ref<Meta \| null>` |
-| Filter | `status: Status[]`, `verfahren`, `labor`, `suche`, `ordering` (als `reactive<AuftragFilter>`) |
-| Zustand der Anfrage | `laden: Ref<boolean>`, `fehler: Ref<string>`, `feldFehler: Ref<Record<string, string>>` |
-| Aktionen | `ladeAuftraege()`, `ladeDetail(nr: string)`, `wechsleStatus(...)`, `ladeMeta()`, `ladeKennzahlen()`, `zuruecksetzen()` |
-| Getter | `hatAuftraege`, `istLeer`, `offeneAnzahl` |
+| Zustand | `orders: Ref<Order[]>`, `total: Ref<number>`, `selected: Ref<OrderDetail \| null>`, `metrics: Ref<Metrics \| null>`, `labs: Ref<Lab[]>` |
+| Filter | `status: OrderStatus[]`, `process`, `lab`, `search`, `ordering` (als `reactive<OrderFilter>`) |
+| Zustand der Anfrage | `loading: Ref<boolean>`, `error: Ref<string>`, `fieldErrors: Ref<Record<string, string>>` |
+| Aktionen | `loadOrders()`, `loadDetail(orderNumber: string)`, `changeStatus(...)`, `loadMetrics()`, `loadLabs()`, `reset()` |
+| Getter | `hasOrders`, `isEmpty` |
 
-- Jede Aktion setzt `laden` am Anfang und im `finally` zurück.
+- Jede Aktion setzt `loading` am Anfang und im `finally` zurück.
 - Fehler werden **im Store** gesetzt, nicht geworfen – Komponenten rendern nur.
-- `catch (e: unknown)` und dann `fehlerUebernehmen(e)`; kein `catch (e: any)`.
+- `catch (e: unknown)` und dann `toErrorDisplay(e)`; kein `catch (e: any)`.
 - Nach einem Statuswechsel: Detail neu laden, Liste und Kennzahlen aktualisieren.
-- Filteränderung löst `ladeAuftraege()` aus, aber entprellt (300 ms) für die Suche.
+- Filteränderung löst `loadOrders()` aus, aber entprellt (300 ms) für die Suche.
 
 ## Komponenten
 
 | Komponente | Aufgabe | Props → Events |
 |---|---|---|
-| `AnmeldeAnsicht.vue` | Anmelden/Registrieren, Demo-Button | – → `angemeldet` (intern über Store) |
-| `KennzahlenLeiste.vue` | Kopfzahlen | `kennzahlen`, `laden` |
-| `FilterLeiste.vue` | Status, Verfahren, Labor, Suche | `filter`, `meta`, `labore` → `filter-geaendert` |
-| `AuftragTabelle.vue` | Queue, sortierbar, Tastatur | `auftraege`, `ausgewaehlt` → `auswaehlen`, `sortieren` |
-| `StatusBadge.vue` | Status als Text + Farbe | `status`, `anzeige` |
-| `AuftragDetail.vue` | Detailpanel, Wechsel-Buttons | `auftrag`, `uebergaenge`, `laden` → `status-wechseln`, `schliessen` |
-| `StatusVerlauf.vue` | Ereignisprotokoll | `ereignisse` |
-| `AuftragFormular.vue` | Anlage mit Feldfehlern | `meta`, `labore` → `anlegen`, `abbrechen` |
+| `LoginView.vue` | Anmelden/Registrieren, Demo-Button | – → intern über Store |
+| `QueueView.vue` | Queue mit Filterleiste, Sortierung, Paginierung | – → intern über Store |
+| `OrderDetail.vue` | Detailpanel, Ereignisverlauf, Statuswechsel | – → intern über Store |
+| `OrderForm.vue` | Anlage mit Feldfehlern | – → `close` |
 
 Konventionen:
 
 - `<script setup lang="ts">` – **immer** mit `lang="ts"`
-- Props und Events als Typen: `defineProps<{ ... }>()` bzw. `defineEmits<{ auswaehlen: [nr: string] }>()`; `withDefaults` für optionale Werte
+- Props und Events als Typen: `defineProps<{ ... }>()` bzw. `defineEmits<{ close: [] }>()`; `withDefaults` für optionale Werte
 - Props rein lesen, nie mutieren; Zustandsänderung über Events
-- Deutsche Komponentennamen (PascalCase), Dateiname = Komponentenname
+- Englische Komponentennamen (PascalCase), Dateiname = Komponentenname
 - Keine Logik in Templates, die man testen müsste (Formatierung in `utils/`)
-- `v-for` mit stabiler `:key` (`auftragsnummer`)
+- `v-for` mit stabiler `:key` (`order_number`)
 - Leerer Zustand und Ladezustand sind Pflicht, keine leere Fläche
 
 Vorlagen: [Komponenten- und Datenmuster](./references/komponenten-muster.md).
@@ -315,7 +341,7 @@ Vorlagen: [Komponenten- und Datenmuster](./references/komponenten-muster.md).
 
 - `styles/tokens.css`: Farben, Abstände, Radien, Schatten, Schriften – **einzige** Quelle für Werte
 - `styles/basis.css`: Reset-light, Typografie, Fokus-Stile
-- Komponentenstile `<style scoped>`, keine globalen Klassennamen außer Utility-Klassen (`sr-only`, `karte`)
+- Komponentenstile `<style scoped>`, keine globalen Klassennamen außer Utility-Klassen (`sr-only`)
 - Statusfarbe **nie allein**: immer Farbe + Text/Badge-Beschriftung
 - Responsive: Tabelle ab < 720 px in Karten umbrechen (CSS-Grid) oder horizontal scrollbar mit sichtbarem Hinweis – eine Variante, nicht beides
 - `:focus-visible` mit deutlichem Ring, `prefers-reduced-motion` respektieren
@@ -349,25 +375,23 @@ Prinzip: **Verhalten testen, nicht Markup.** Keine Snapshots, keine CSS-Assertio
 
 | Test | Prüft |
 |---|---|
-| `api/auftraege.spec.ts` | Query-String wird korrekt gebaut (Filter, Suche, ordering) |
-| `api/client.spec.ts` | `axios`-Fehler wird zu `ApiFehler` mit `felder`; Netzwerkfehler ergibt Status 0; Token landet im Header |
-| `stores/sitzung.spec.ts` | Anmelden setzt Token und Nutzer, Abmelden räumt auf, 401 setzt die Sitzung zurück |
-| `stores/auftraege.spec.ts` | Laden füllt Liste, Fehler setzt `fehler`, Statuswechsel lädt neu, Filter-Reset |
-| `components/AnmeldeAnsicht.spec.ts` | Demo-Button füllt beide Felder und löst genau einen Anmeldeversuch aus |
-| `components/StatusBadge.spec.ts` | Label und `data-status` |
-| `components/AuftragTabelle.spec.ts` | Zeilen, Auswahl-Event, Leerzustand |
-| `components/AuftragFormular.spec.ts` | Feldfehler sichtbar, bei `laden` wird kein zweites Event gesendet |
-| `utils/datum.spec.ts` | Formatierung, ungültiger Wert |
+| `components/LoginView.spec.ts` | Demo-Button füllt beide Felder und löst genau einen Anmeldeversuch aus |
+| `components/QueueView.spec.ts` | Zeilen, Leerzustand, Sortierung, Filter, Paginierung |
+| `components/OrderDetail.spec.ts` | Kopfdaten, Verlauf, Statuswechsel, Feldfehler |
+| `components/OrderForm.spec.ts` | Feldfehler sichtbar, bei `createLoading` wird kein zweites Event gesendet |
+| `stores/session.spec.ts` | Anmelden setzt Token und Nutzer, Abmelden räumt auf, 401 setzt die Sitzung zurück |
+| `stores/orders.spec.ts` | Laden füllt Liste, Fehler setzt `error`, Statuswechsel lädt neu, Filter-Reset |
+| `utils/date.spec.ts` | Formatierung, ungültiger Wert |
+| `App.spec.ts` | Login/Queue-Umschaltung, Detail- und Formular-Panel |
 
 Muster:
 
 - `setActivePinia(createPinia())` in `beforeEach`
-- API-Modul mocken: `vi.mock('@/api/auftraege')`, dann `vi.mocked(api.ladeAuftraege).mockResolvedValue(...)` – typisiert, kein Cast auf `any`
+- API-Modul mocken: `vi.mock('@/api/orders')`, dann `vi.mocked(api.fetchOrders).mockResolvedValue(...)` – typisiert, kein Cast auf `any`
 - `axios` nur im Client-Test mocken (`vi.mock('axios')`), nie in Komponententests
 - Nach Promise-Auflösung `await flushPromises()`
-- `mount` mit `global: { stubs: { StatusBadge: true } }`, wenn nur die Tabelle interessiert
-- Testdaten über eine Factory (`macheAuftrag(teil?: Partial<Auftrag>): Auftrag`), damit neue Pflichtfelder nur an einer Stelle nachgezogen werden
-- Ein Test pro Regel/Verhalten, Testname auf Deutsch beschreibt das Verhalten
+- Testdaten über eine Factory (`makeOrder(part?: Partial<Order>): Order`), damit neue Pflichtfelder nur an einer Stelle nachgezogen werden
+- Ein Test pro Regel/Verhalten, Testname auf Englisch beschreibt das Verhalten
 
 ## Definition of Done (Frontend)
 
@@ -387,12 +411,12 @@ Muster:
 | Fallstrick | Richtig |
 |---|---|
 | Im Client filtern | Query-Parameter an die API |
-| Übergangslogik im Frontend | `meta.uebergaenge` vom Backend |
-| Statuslabels doppelt pflegen | `status_anzeige` aus der API |
-| `axios` in drei Komponenten | Zentraler Client mit `anfrage<T>()` |
+| Übergangslogik im Frontend | Alle Status anbieten, Gültigkeit prüft der Server |
+| Statuslabels doppelt pflegen | `status_display` aus der API |
+| `axios` in drei Komponenten | Zentraler Client mit `request<T>()` |
 | `any` als Typ für Antworten | Interface in `types/` |
-| `ref({})` ohne Typparameter | `ref<Auftrag \| null>(null)` |
-| `catch (e)` und `e.message` | `catch (e: unknown)` + `instanceof ApiFehler` |
+| `ref({})` ohne Typparameter | `ref<Order \| null>(null)` |
+| `catch (e)` und `e.message` | `catch (e: unknown)` + `instanceof ApiError` |
 | Props per `defineProps({...})` ohne Typen | `defineProps<{ ... }>()` |
 | Fehler nur in die Konsole | Sichtbare Meldung im UI |
 | Farben hartkodiert | `tokens.css` |
@@ -401,6 +425,6 @@ Muster:
 | Snapshot-Tests als Abdeckung | Gezielte Verhaltens-Assertions |
 | Fehlerkörper ungeprüft weitergeben | Client normalisiert `axios`-Fehler |
 | `axios` global konfigurieren | Instanz im Client-Modul |
-| Token in Komponenten halten | Token im Sitzungs-Store, Header im Client |
-| Zugangsdaten mehrfach im Code | Nur `DEMO_ZUGANG` in `src/config.ts` |
+| Token in Komponenten halten | Token im Session-Store, Header im Client |
+| Zugangsdaten mehrfach im Code | Nur `DEMO_CREDENTIALS` in `src/config.ts` |
 | Bei `401` einfach weiterlaufen | Token löschen, Anmelde-Ansicht zeigen |

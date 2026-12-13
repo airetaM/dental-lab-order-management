@@ -1,4 +1,4 @@
-"""WSGI-Einstiegspunkt für das Labor-Queue-Backend."""
+"""WSGI entry point for the Labor-Queue backend."""
 
 import os
 

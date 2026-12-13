@@ -1,50 +1,50 @@
-// Globale Testvorbereitung.
+// Global test preparation.
 //
-// Node 26 bringt ein eigenes, standardmäßig inaktives `localStorage` mit, das
-// die Implementierung von happy-dom in dieser Umgebung verdeckt. Der
-// Sitzungs-Store liest das Token beim Anlegen direkt aus `localStorage`,
-// deshalb bekommt der Test hier einen kleinen In-Memory-Speicher.
+// Node 26 ships its own inert `localStorage` that shadows the happy-dom
+// implementation in this environment. The session store reads the token from
+// `localStorage` directly when created, so the test gets a small in-memory
+// store here.
 
-function istBrauchbarerSpeicher(wert: unknown): wert is Storage {
+function isUsableStorage(value: unknown): value is Storage {
   return (
-    typeof wert === 'object' &&
-    wert !== null &&
-    typeof (wert as Storage).getItem === 'function' &&
-    typeof (wert as Storage).setItem === 'function' &&
-    typeof (wert as Storage).removeItem === 'function' &&
-    typeof (wert as Storage).clear === 'function'
+    typeof value === 'object' &&
+    value !== null &&
+    typeof (value as Storage).getItem === 'function' &&
+    typeof (value as Storage).setItem === 'function' &&
+    typeof (value as Storage).removeItem === 'function' &&
+    typeof (value as Storage).clear === 'function'
   )
 }
 
-function baueSpeicher(): Storage {
-  const daten = new Map<string, string>()
+function createStorage(): Storage {
+  const data = new Map<string, string>()
 
   return {
     get length() {
-      return daten.size
+      return data.size
     },
     key(index: number) {
-      return Array.from(daten.keys())[index] ?? null
+      return Array.from(data.keys())[index] ?? null
     },
-    getItem(schluessel: string) {
-      return daten.get(schluessel) ?? null
+    getItem(key: string) {
+      return data.get(key) ?? null
     },
-    setItem(schluessel: string, wert: string) {
-      daten.set(String(schluessel), String(wert))
+    setItem(key: string, value: string) {
+      data.set(String(key), String(value))
     },
-    removeItem(schluessel: string) {
-      daten.delete(schluessel)
+    removeItem(key: string) {
+      data.delete(key)
     },
     clear() {
-      daten.clear()
+      data.clear()
     },
   }
 }
 
-const umgebungsspeicher = typeof window !== 'undefined' ? window.localStorage : undefined
+const environmentStorage = typeof window !== 'undefined' ? window.localStorage : undefined
 
 Object.defineProperty(globalThis, 'localStorage', {
-  value: istBrauchbarerSpeicher(umgebungsspeicher) ? umgebungsspeicher : baueSpeicher(),
+  value: isUsableStorage(environmentStorage) ? environmentStorage : createStorage(),
   configurable: true,
   writable: true,
 })

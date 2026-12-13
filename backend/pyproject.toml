@@ -8,7 +8,7 @@ addopts = "-q"
 line-length = 100
 target-version = "py312"
 # Generierte Migrationen nicht linten – sie werden von Django erzeugt.
-exclude = [".venv", "auftraege/migrations"]
+exclude = [".venv", "orders/migrations"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "DJ"]

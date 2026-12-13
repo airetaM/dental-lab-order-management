@@ -32,8 +32,8 @@ oder
 ```
 Schritt: <Nummer und Titel>
 BEFUNDE:
-1. backend/auftraege/services.py – Statuswechsel prüft Ziel nicht gegen Übergangstabelle
-2. frontend/src/stores/auftraege.ts – Fehlerzustand wird nie zurückgesetzt
+1. backend/orders/services.py – Statuswechsel prüft Ziel nicht gegen Übergangstabelle
+2. frontend/src/stores/orders.ts – Fehlerzustand wird nie zurückgesetzt
 ```
 
 Nur diese beiden Formen. Kein Fließtext davor oder danach.

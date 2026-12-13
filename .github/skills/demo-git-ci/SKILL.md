@@ -150,7 +150,7 @@ git reflog                      # „wo war ich vorhin?"
 |---|---|---|
 | `No module named 'config'` | falsches Arbeitsverzeichnis | `defaults.run.working-directory: backend` |
 | `could not connect to server` | Service nicht bereit oder falscher Host | `localhost:5432`, Healthcheck abwarten |
-| `Migrations for 'auftraege'` bei `--check` | Migration fehlt | `makemigrations` lokal, committen |
+| `Migrations for 'orders'` bei `--check` | Migration fehlt | `makemigrations` lokal, committen |
 | `npm ci` scheitert: kein Lockfile | `package-lock.json` nicht committet | Lockfile einchecken, nach Dependency-Änderung aktualisieren |
 | `vitest: not found` | Dev-Dependencies nicht installiert | `npm ci` installiert sie; `NODE_ENV` nicht auf production setzen |
 | `error TS…` im Frontend-Job | Typfehler oder fehlende API-Form | lokal `npm run type-check`, Typ in `src/types/` ergänzen |

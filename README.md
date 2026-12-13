@@ -73,7 +73,7 @@ Der Button **„Demo-Zugang verwenden“** trägt die Daten ein und meldet direk
 1. Anmelden – von Hand oder über den Demo-Button.
 2. In der Queue filtern, suchen und sortieren; die Paginierung wechselt die Seite.
 3. Einen Auftrag öffnen: Kopfdaten, Ereignisverlauf und Statuswechsel.
-4. Status wechseln, bei Bedarf mit Kommentar (Pflicht bei `storniert`).
+4. Status wechseln, bei Bedarf mit Kommentar (Pflicht bei `cancelled`).
 5. Über das Formular einen neuen Auftrag anlegen; Feldfehler kommen aus der API.
 
 ## Tests und Prüfungen
@@ -153,19 +153,19 @@ Task beenden und `Frontend: Chrome` neu starten.
 - Das Token liegt im `localStorage` (`laborqueue.token`) – für die Demo in
   Ordnung, für eine Produktion nicht.
 - Kein Router im Frontend: Detail und Anlegen erscheinen als Panels.
-- Die Auswahlwerte in Filter und Anlegen spiegeln `backend/auftraege/choices.py`;
+- Die Auswahlwerte in Filter und Anlegen spiegeln `backend/orders/choices.py`;
   Änderungen dort müssen im Frontend nachgezogen werden.
 - Seed-Labore und Ansprechpartner sind erfunden, es gibt keine echten Firmen-
   oder Personendaten.
 
 ## Getroffene Entscheidungen
 
-- Fachregeln stehen ausschließlich im Backend (`auftraege/services.py`); das
+- Fachregeln stehen ausschließlich im Backend (`orders/services.py`); das
   Frontend zeigt nur, was die API liefert.
 - Demo-Zugangsdaten stehen an genau einer Stelle im Frontend
   (`frontend/src/config.ts`) und im Seed-Command.
-- Statuskette: `eingegangen → geprueft → in_fertigung → nacharbeit → versandt →
-  abgeschlossen`, dazu `storniert` nur mit Kommentar. Nummern laufen als
+- Statuskette: `received → checked → in_production → rework → shipped →
+  completed`, dazu `cancelled` nur mit Kommentar. Nummern laufen als
   `AU-<Jahr>-<laufend>`.
 - Container nur mit Podman; Compose läuft als `podman compose` mit dem
   Projektnamen `laborqueue`.

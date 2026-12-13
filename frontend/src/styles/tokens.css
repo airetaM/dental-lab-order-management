@@ -1,21 +1,21 @@
 :root {
-  --farbe-hintergrund: #f7f8fa;
-  --farbe-flaeche: #ffffff;
-  --farbe-text: #1f2933;
-  --farbe-text-gedaempft: #52606d;
-  --farbe-rahmen: #d9dee4;
-  --farbe-akzent: #1f6feb;
-  --farbe-fokus: #0b5cd5;
-  --farbe-fehler: #b42318;
-  --farbe-fehler-flaeche: #fdf2f1;
+  --color-background: #f7f8fa;
+  --color-surface: #ffffff;
+  --color-text: #1f2933;
+  --color-text-muted: #52606d;
+  --color-border: #d9dee4;
+  --color-accent: #1f6feb;
+  --color-focus: #0b5cd5;
+  --color-error: #b42318;
+  --color-error-surface: #fdf2f1;
 
-  --abstand-klein: 0.5rem;
-  --abstand-mittel: 1rem;
-  --abstand-gross: 2rem;
+  --space-sm: 0.5rem;
+  --space-md: 1rem;
+  --space-lg: 2rem;
 
-  --radius-klein: 4px;
-  --radius-mittel: 8px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
 
-  --schrift-system:
+  --font-system:
     system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 }

@@ -70,7 +70,7 @@ jobs:
         run: python manage.py makemigrations --check --dry-run
 
       - name: Tests
-        run: pytest --cov=auftraege --cov-report=term-missing
+        run: pytest --cov=orders --cov-report=term-missing
 ```
 
 ## `.github/workflows/frontend.yml`

@@ -1,17 +1,17 @@
-import type { Status } from '@/types/auftraege'
+import type { OrderStatus } from '@/types/orders'
 
 /**
- * Natürliche Reihenfolge der Status im Fertigungsdurchlauf.
+ * Natural order of statuses in the production flow.
  *
- * Nur eine Anzeige-Reihenfolge für Filter und Sortierung. Welche Übergänge
- * erlaubt sind, entscheidet ausschließlich das Backend.
+ * Only a display order for filters and sorting. Which transitions are allowed
+ * is decided exclusively by the backend.
  */
-export const STATUS_REIHENFOLGE: Status[] = [
-  'eingegangen',
-  'geprueft',
-  'in_fertigung',
-  'nacharbeit',
-  'versandt',
-  'abgeschlossen',
-  'storniert',
+export const STATUS_ORDER: OrderStatus[] = [
+  'received',
+  'checked',
+  'in_production',
+  'rework',
+  'shipped',
+  'completed',
+  'cancelled',
 ]

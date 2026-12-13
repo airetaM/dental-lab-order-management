@@ -1,4 +1,4 @@
-"""Tests für Registrierung, Anmeldung, Abmeldung und das eigene Konto."""
+"""Tests for registration, login, logout and the current account."""
 
 import pytest
 from django.conf import settings
@@ -8,14 +8,14 @@ from rest_framework.test import APIClient
 
 pytestmark = pytest.mark.django_db
 
-Benutzer = get_user_model()
+User = get_user_model()
 
-REGISTRIEREN = "/api/auth/registrieren/"
-ANMELDEN = "/api/auth/anmelden/"
-ABMELDEN = "/api/auth/abmelden/"
-ICH = "/api/auth/ich/"
+REGISTER = "/api/auth/register/"
+LOGIN = "/api/auth/login/"
+LOGOUT = "/api/auth/logout/"
+ME = "/api/auth/me/"
 
-PASSWORT = "labor-queue-2026"
+PASSWORD = "labor-queue-2026"
 
 
 @pytest.fixture
@@ -27,7 +27,7 @@ def auth_header(token):
     return {"HTTP_AUTHORIZATION": f"Token {token.key}"}
 
 
-def test_api_verlangt_standardmaessig_ein_token():
+def test_api_requires_a_token_by_default():
     assert settings.REST_FRAMEWORK["DEFAULT_AUTHENTICATION_CLASSES"] == [
         "rest_framework.authentication.TokenAuthentication"
     ]
@@ -36,104 +36,100 @@ def test_api_verlangt_standardmaessig_ein_token():
     ]
 
 
-def test_registrierung_legt_konto_mit_gehashtem_passwort_an(api):
-    antwort = api.post(
-        REGISTRIEREN,
-        {"benutzername": "neu", "passwort": PASSWORT, "passwort_wiederholung": PASSWORT},
+def test_registration_creates_account_with_hashed_password(api):
+    response = api.post(
+        REGISTER,
+        {"username": "neu", "password": PASSWORD, "password_confirmation": PASSWORD},
         format="json",
     )
 
-    assert antwort.status_code == 201
-    assert antwort.data["token"]
-    assert antwort.data["benutzer"] == {"id": antwort.data["benutzer"]["id"], "benutzername": "neu"}
+    assert response.status_code == 201
+    assert response.data["token"]
+    assert response.data["user"] == {"id": response.data["user"]["id"], "username": "neu"}
 
-    benutzer = Benutzer.objects.get(username="neu")
-    assert benutzer.password != PASSWORT
-    assert benutzer.check_password(PASSWORT)
-    assert Token.objects.filter(user=benutzer).count() == 1
-
-
-def test_anmeldung_liefert_token_und_konto(api):
-    Benutzer.objects.create_user(username="muster", password=PASSWORT)
-
-    antwort = api.post(ANMELDEN, {"benutzername": "muster", "passwort": PASSWORT}, format="json")
-
-    assert antwort.status_code == 200
-    assert antwort.data["benutzer"]["benutzername"] == "muster"
-    assert Token.objects.get(user__username="muster").key == antwort.data["token"]
+    user = User.objects.get(username="neu")
+    assert user.password != PASSWORD
+    assert user.check_password(PASSWORD)
+    assert Token.objects.filter(user=user).count() == 1
 
 
-def test_registrierung_mit_vergebenem_namen_wird_abgelehnt(api):
-    Benutzer.objects.create_user(username="muster", password=PASSWORT)
+def test_login_returns_token_and_account(api):
+    User.objects.create_user(username="muster", password=PASSWORD)
 
-    antwort = api.post(
-        REGISTRIEREN, {"benutzername": "muster", "passwort": PASSWORT}, format="json"
-    )
+    response = api.post(LOGIN, {"username": "muster", "password": PASSWORD}, format="json")
 
-    assert antwort.status_code == 400
-    assert antwort.data["benutzername"] == ["Dieser Benutzername ist bereits vergeben."]
-    assert Benutzer.objects.filter(username="muster").count() == 1
+    assert response.status_code == 200
+    assert response.data["user"]["username"] == "muster"
+    assert Token.objects.get(user__username="muster").key == response.data["token"]
 
 
-def test_registrierung_mit_zu_kurzem_passwort_wird_am_feld_abgelehnt(api):
-    antwort = api.post(REGISTRIEREN, {"benutzername": "kurz", "passwort": "kurz"}, format="json")
+def test_registration_with_taken_name_is_rejected(api):
+    User.objects.create_user(username="muster", password=PASSWORD)
 
-    assert antwort.status_code == 400
-    assert "passwort" in antwort.data
-    assert Benutzer.objects.filter(username="kurz").exists() is False
+    response = api.post(REGISTER, {"username": "muster", "password": PASSWORD}, format="json")
+
+    assert response.status_code == 400
+    assert response.data["username"] == ["Dieser Benutzername ist bereits vergeben."]
+    assert User.objects.filter(username="muster").count() == 1
 
 
-def test_registrierung_mit_abweichender_wiederholung_wird_abgelehnt(api):
-    antwort = api.post(
-        REGISTRIEREN,
+def test_registration_with_short_password_is_rejected_at_the_field(api):
+    response = api.post(REGISTER, {"username": "kurz", "password": "kurz"}, format="json")
+
+    assert response.status_code == 400
+    assert "password" in response.data
+    assert User.objects.filter(username="kurz").exists() is False
+
+
+def test_registration_with_mismatched_confirmation_is_rejected(api):
+    response = api.post(
+        REGISTER,
         {
-            "benutzername": "tippfehler",
-            "passwort": PASSWORT,
-            "passwort_wiederholung": "anders-2026",
+            "username": "tippfehler",
+            "password": PASSWORD,
+            "password_confirmation": "anders-2026",
         },
         format="json",
     )
 
-    assert antwort.status_code == 400
-    assert antwort.data["passwort_wiederholung"] == ["Die Passwörter stimmen nicht überein."]
-    assert Benutzer.objects.filter(username="tippfehler").exists() is False
+    assert response.status_code == 400
+    assert response.data["password_confirmation"] == ["Die Passwörter stimmen nicht überein."]
+    assert User.objects.filter(username="tippfehler").exists() is False
 
 
-def test_anmeldung_mit_falschem_passwort_wird_abgelehnt(api):
-    Benutzer.objects.create_user(username="muster", password=PASSWORT)
+def test_login_with_wrong_password_is_rejected(api):
+    User.objects.create_user(username="muster", password=PASSWORD)
 
-    antwort = api.post(
-        ANMELDEN, {"benutzername": "muster", "passwort": "falsch-2026"}, format="json"
-    )
+    response = api.post(LOGIN, {"username": "muster", "password": "falsch-2026"}, format="json")
 
-    assert antwort.status_code == 400
-    assert antwort.data["non_field_errors"] == ["Benutzername oder Passwort ist falsch."]
+    assert response.status_code == 400
+    assert response.data["non_field_errors"] == ["Benutzername oder Passwort ist falsch."]
     assert Token.objects.filter(user__username="muster").exists() is False
 
 
-def test_zugriff_ohne_token_wird_abgelehnt(api):
-    antwort = api.get(ICH)
+def test_access_without_token_is_rejected(api):
+    response = api.get(ME)
 
-    assert antwort.status_code == 401
-
-
-def test_ich_liefert_das_eigene_konto(api):
-    benutzer = Benutzer.objects.create_user(username="muster", password=PASSWORT)
-    token = Token.objects.create(user=benutzer)
-
-    antwort = api.get(ICH, **auth_header(token))
-
-    assert antwort.status_code == 200
-    assert antwort.data["benutzer"] == {"id": benutzer.id, "benutzername": "muster"}
+    assert response.status_code == 401
 
 
-def test_abmeldung_macht_das_token_ungueltig(api):
-    benutzer = Benutzer.objects.create_user(username="muster", password=PASSWORT)
-    token = Token.objects.create(user=benutzer)
+def test_me_returns_the_current_account(api):
+    user = User.objects.create_user(username="muster", password=PASSWORD)
+    token = Token.objects.create(user=user)
 
-    antwort = api.post(ABMELDEN, **auth_header(token))
-    assert antwort.status_code == 204
-    assert Token.objects.filter(user=benutzer).exists() is False
+    response = api.get(ME, **auth_header(token))
 
-    danach = api.get(ICH, **auth_header(token))
-    assert danach.status_code == 401
+    assert response.status_code == 200
+    assert response.data["user"] == {"id": user.id, "username": "muster"}
+
+
+def test_logout_invalidates_the_token(api):
+    user = User.objects.create_user(username="muster", password=PASSWORD)
+    token = Token.objects.create(user=user)
+
+    response = api.post(LOGOUT, **auth_header(token))
+    assert response.status_code == 204
+    assert Token.objects.filter(user=user).exists() is False
+
+    afterwards = api.get(ME, **auth_header(token))
+    assert afterwards.status_code == 401

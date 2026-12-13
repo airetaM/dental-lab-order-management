@@ -1,7 +1,7 @@
-"""Django-Einstellungen für das Labor-Queue-Backend.
+"""Django settings for the Labor-Queue backend.
 
-Alle umgebungsspezifischen Werte kommen aus Umgebungsvariablen. Die Defaults
-sind ausschließlich für die lokale Entwicklung gedacht.
+All environment-specific values come from environment variables. The defaults
+are intended for local development only.
 """
 
 import os
@@ -27,8 +27,8 @@ INSTALLED_APPS = [
     "rest_framework",
     "rest_framework.authtoken",
     "corsheaders",
-    "auftraege",
-    "konten",
+    "orders",
+    "accounts",
 ]
 
 MIDDLEWARE = [
@@ -93,8 +93,8 @@ REST_FRAMEWORK = {
     "PAGE_SIZE": 20,
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
     "EXCEPTION_HANDLER": "rest_framework.views.exception_handler",
-    # Token-Auth und Anmeldepflicht gelten für alle /api/-Endpunkte.
-    # Registrierung und Anmeldung hebeln das in ihren Views aus.
+    # Token auth and the login requirement apply to all /api/ endpoints.
+    # Registration and login opt out of this in their views.
     "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework.authentication.TokenAuthentication"],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
 }
@@ -102,12 +102,12 @@ REST_FRAMEWORK = {
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
-    "formatters": {"kurz": {"format": "%(asctime)s %(levelname)s %(name)s %(message)s"}},
-    "handlers": {"konsole": {"class": "logging.StreamHandler", "formatter": "kurz"}},
-    "root": {"handlers": ["konsole"], "level": os.environ.get("LOG_LEVEL", "INFO")},
+    "formatters": {"brief": {"format": "%(asctime)s %(levelname)s %(name)s %(message)s"}},
+    "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "brief"}},
+    "root": {"handlers": ["console"], "level": os.environ.get("LOG_LEVEL", "INFO")},
     "loggers": {
-        "auftraege": {
-            "handlers": ["konsole"],
+        "orders": {
+            "handlers": ["console"],
             "level": os.environ.get("LOG_LEVEL", "INFO"),
             "propagate": False,
         }

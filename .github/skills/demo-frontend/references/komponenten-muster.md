@@ -2,9 +2,11 @@
 
 Vorlagen zum Kopieren und Anpassen. Alle Pfade relativ zu `frontend/src/`. Alle Beispiele sind TypeScript (strict) und nutzen axios.
 
+> **Hinweis zur Umbenennung:** Die Beispiele in dieser Datei verwenden teilweise noch die früheren deutschen Bezeichner. Maßgeblich sind die aktuellen Namen im Code: `orders`/`accounts`, `Order`/`Lab`/`StatusEvent`, `stores/orders.ts`/`stores/session.ts`, `api/orders.ts`, `types/orders.ts`, `OrderStatus`/`Priority`, `*_display` und `DEMO_CREDENTIALS`. Die Muster (Schichten, Datenfluss, Fehlerbehandlung) gelten unverändert.
+
 ## Typen
 
-`types/auftraege.ts` (Auszug – die vollständige Liste steht in `demo-frontend/SKILL.md`):
+`types/orders.ts` (Auszug – die vollständige Liste steht in `demo-frontend/SKILL.md`):
 
 ```ts
 export type Status =
@@ -97,7 +99,7 @@ export interface Meta {
 }
 ```
 
-`types/labor.ts`:
+`types/lab.ts`:
 
 ```ts
 export interface Labor {
@@ -262,7 +264,7 @@ export const ladeIch = (): Promise<{ benutzer: Benutzer }> =>
   anfrage<{ benutzer: Benutzer }>('/auth/ich/')
 ```
 
-`api/auftraege.ts`
+`api/orders.ts`
 
 ```ts
 import { anfrage } from './client'
@@ -307,7 +309,7 @@ export const ladeLabore = (): Promise<Paginiert<Labor>> => anfrage<Paginiert<Lab
 
 ## Store
 
-`stores/auftraege.ts`
+`stores/orders.ts`
 
 ```ts
 import { computed, reactive, ref } from 'vue'
@@ -444,7 +446,7 @@ export const useAuftraegeStore = defineStore('auftraege', () => {
 
 ## Sitzungs-Store
 
-`stores/sitzung.ts`
+`stores/session.ts`
 
 ```ts
 import { computed, ref } from 'vue'
@@ -983,7 +985,7 @@ Hinweis: `labor` ist im Typ `number`; `v-model.number` liefert bereits eine Zahl
 
 ## Tests
 
-`stores/auftraege.spec.ts`
+`stores/orders.spec.ts`
 
 ```ts
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -1067,7 +1069,7 @@ describe('Auftraege-Store', () => {
 })
 ```
 
-`stores/sitzung.spec.ts`
+`stores/session.spec.ts`
 
 ```ts
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -1201,7 +1203,7 @@ describe('AuftragTabelle', () => {
 })
 ```
 
-`api/auftraege.spec.ts`
+`api/orders.spec.ts`
 
 ```ts
 import { describe, expect, it } from 'vitest'
@@ -1222,7 +1224,7 @@ describe('zuQuery', () => {
 })
 ```
 
-`utils/datum.ts` und Test:
+`utils/date.ts` und Test:
 
 ```ts
 const datumsFormat = new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })

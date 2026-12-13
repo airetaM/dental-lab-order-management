@@ -47,9 +47,9 @@ python manage.py seed_demo --reset
 pytest -q
 
 # verbotener Übergang (Nummer aus der Queue einsetzen)
-curl -s -X POST http://localhost:8000/api/auftraege/AU-2026-0001/status/ \
+curl -s -X POST http://localhost:8000/api/orders/AU-2026-0001/status/ \
   -H 'Content-Type: application/json' \
-  -d '{"status": "abgeschlossen"}'
+  -d '{"status": "completed"}'
 ```
 
 ```bash

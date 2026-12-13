@@ -1,4 +1,4 @@
-"""ASGI-Einstiegspunkt für das Labor-Queue-Backend."""
+"""ASGI entry point for the Labor-Queue backend."""
 
 import os
 

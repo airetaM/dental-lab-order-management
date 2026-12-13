@@ -2,8 +2,8 @@
 
 declare module '*.vue' {
   import type { DefineComponent } from 'vue'
-  const komponente: DefineComponent<Record<string, unknown>, Record<string, unknown>, unknown>
-  export default komponente
+  const component: DefineComponent<Record<string, unknown>, Record<string, unknown>, unknown>
+  export default component
 }
 
 interface ImportMetaEnv {

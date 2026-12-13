@@ -1,77 +1,77 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import { useSitzungStore } from '@/stores/sitzung'
-import { useAuftraegeStore } from '@/stores/auftraege'
-import AnmeldeAnsicht from '@/komponenten/AnmeldeAnsicht.vue'
-import QueueAnsicht from '@/komponenten/QueueAnsicht.vue'
-import AuftragDetail from '@/komponenten/AuftragDetail.vue'
-import AuftragAnlegen from '@/komponenten/AuftragAnlegen.vue'
+import { useSessionStore } from '@/stores/session'
+import { useOrdersStore } from '@/stores/orders'
+import LoginView from '@/components/LoginView.vue'
+import QueueView from '@/components/QueueView.vue'
+import OrderDetail from '@/components/OrderDetail.vue'
+import OrderForm from '@/components/OrderForm.vue'
 
-const sitzung = useSitzungStore()
-const auftraege = useAuftraegeStore()
+const session = useSessionStore()
+const orders = useOrdersStore()
 
-const anlegenOffen = ref(false)
+const createOpen = ref(false)
 
-// Detail und Formular sind nie gleichzeitig offen. Öffnet die Queue ein
-// Detail, schließt das Formular; umgekehrt schließt das Formular das Detail.
+// Detail and form are never open at the same time. If the queue opens a
+// detail, the form closes; conversely, the form closes the detail.
 watch(
-  () => auftraege.detailNummer,
-  (nummer) => {
-    if (nummer !== null) anlegenOffen.value = false
+  () => orders.detailNumber,
+  (number) => {
+    if (number !== null) createOpen.value = false
   },
 )
 
-// Nach dem Abmelden beginnt die nächste Sitzung ohne offenes Formular.
+// After logout the next session starts without an open form.
 watch(
-  () => sitzung.istAngemeldet,
-  (angemeldet) => {
-    if (!angemeldet) anlegenOffen.value = false
+  () => session.isAuthenticated,
+  (authenticated) => {
+    if (!authenticated) createOpen.value = false
   },
 )
 
-function formularUmschalten(): void {
-  anlegenOffen.value = !anlegenOffen.value
-  if (anlegenOffen.value) auftraege.detailSchliessen()
+function toggleCreateForm(): void {
+  createOpen.value = !createOpen.value
+  if (createOpen.value) orders.closeDetail()
 }
 
-async function abmelden(): Promise<void> {
-  await sitzung.abmelden()
+async function logout(): Promise<void> {
+  await session.logout()
 }
 </script>
 
 <template>
   <div class="app">
-    <header class="kopf">
-      <div class="kopf-titel">
+    <header class="header">
+      <div class="header-title">
         <h1>Labor-Queue</h1>
-        <p class="untertitel">
+        <p class="subtitle">
           Auftragsverwaltung für Dentallabore
         </p>
       </div>
 
       <div
-        v-if="sitzung.istAngemeldet"
-        class="konto"
+        v-if="session.isAuthenticated"
+        class="account"
       >
-        <p class="konto-text">
+        <p class="account-text">
           Angemeldet als
-          <strong>{{ sitzung.benutzer?.benutzername }}</strong>
+          <strong>{{ session.user?.username }}</strong>
         </p>
-        <div class="konto-aktionen">
+        <div class="account-actions">
           <button
             type="button"
-            class="kopf-knopf"
-            aria-controls="anlegen-panel"
-            :aria-expanded="anlegenOffen"
-            @click="formularUmschalten"
+            class="header-button"
+            aria-controls="create-panel"
+            :aria-expanded="createOpen"
+            @click="toggleCreateForm"
           >
             Auftrag anlegen
           </button>
           <button
             type="button"
-            class="abmelden"
-            :disabled="sitzung.laden"
-            @click="abmelden"
+            class="logout-button"
+            :disabled="session.loading"
+            @click="logout"
           >
             Abmelden
           </button>
@@ -79,18 +79,18 @@ async function abmelden(): Promise<void> {
       </div>
     </header>
 
-    <main class="inhalt">
-      <AnmeldeAnsicht v-if="!sitzung.istAngemeldet" />
+    <main class="content">
+      <LoginView v-if="!session.isAuthenticated" />
       <template v-else>
-        <QueueAnsicht class="queue-bereich" />
-        <AuftragAnlegen
-          v-if="anlegenOffen"
-          class="anlegen-bereich"
-          @schliessen="anlegenOffen = false"
+        <QueueView class="queue-area" />
+        <OrderForm
+          v-if="createOpen"
+          class="create-area"
+          @close="createOpen = false"
         />
-        <AuftragDetail
-          v-else-if="auftraege.detailNummer !== null"
-          class="detail-bereich"
+        <OrderDetail
+          v-else-if="orders.detailNumber !== null"
+          class="detail-area"
         />
       </template>
     </main>
@@ -104,106 +104,106 @@ async function abmelden(): Promise<void> {
   min-height: 100vh;
 }
 
-.kopf {
+.header {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
-  gap: var(--abstand-mittel);
+  gap: var(--space-md);
   width: 100%;
   max-width: 72rem;
   margin: 0 auto;
-  padding: var(--abstand-gross) var(--abstand-gross) var(--abstand-mittel);
+  padding: var(--space-lg) var(--space-lg) var(--space-md);
 }
 
-.kopf h1 {
+.header h1 {
   margin: 0;
   font-size: 1.75rem;
 }
 
-.untertitel {
-  margin: var(--abstand-klein) 0 0;
-  color: var(--farbe-text-gedaempft);
+.subtitle {
+  margin: var(--space-sm) 0 0;
+  color: var(--color-text-muted);
 }
 
-.konto {
+.account {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--abstand-mittel);
+  gap: var(--space-md);
 }
 
-.konto-aktionen {
+.account-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--abstand-klein);
+  gap: var(--space-sm);
 }
 
-.konto-text {
+.account-text {
   margin: 0;
-  color: var(--farbe-text-gedaempft);
+  color: var(--color-text-muted);
   font-size: 0.875rem;
 }
 
-.inhalt {
+.content {
   display: flex;
   flex: 1;
   align-items: flex-start;
   justify-content: center;
-  gap: var(--abstand-mittel);
+  gap: var(--space-md);
   width: 100%;
   max-width: 72rem;
   margin: 0 auto;
-  padding: var(--abstand-mittel) var(--abstand-gross) var(--abstand-gross);
+  padding: var(--space-md) var(--space-lg) var(--space-lg);
 }
 
-.queue-bereich {
+.queue-area {
   flex: 1 1 34rem;
   min-width: 0;
 }
 
-.detail-bereich,
-.anlegen-bereich {
+.detail-area,
+.create-area {
   flex: 1 1 26rem;
   min-width: 0;
   max-width: 34rem;
 }
 
-.abmelden,
-.kopf-knopf {
-  padding: var(--abstand-klein) var(--abstand-mittel);
-  border: 1px solid var(--farbe-rahmen);
-  border-radius: var(--radius-klein);
-  background: var(--farbe-flaeche);
-  color: var(--farbe-text);
+.logout-button,
+.header-button {
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
   font: inherit;
   cursor: pointer;
 }
 
-.kopf-knopf {
-  border-color: var(--farbe-akzent);
-  background: var(--farbe-akzent);
-  color: var(--farbe-flaeche);
+.header-button {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-surface);
   font-weight: 600;
 }
 
 @media (max-width: 960px) {
-  .inhalt {
+  .content {
     flex-direction: column;
     align-items: stretch;
   }
 
-  .detail-bereich,
-  .anlegen-bereich {
+  .detail-area,
+  .create-area {
     max-width: none;
   }
 }
 
 @media (max-width: 480px) {
-  .kopf,
-  .inhalt {
-    padding-right: var(--abstand-mittel);
-    padding-left: var(--abstand-mittel);
+  .header,
+  .content {
+    padding-right: var(--space-md);
+    padding-left: var(--space-md);
   }
 }
 </style>
