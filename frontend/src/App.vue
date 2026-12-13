@@ -1,12 +1,38 @@
 <script setup lang="ts">
+import { ref, watch } from 'vue'
 import { useSitzungStore } from '@/stores/sitzung'
 import { useAuftraegeStore } from '@/stores/auftraege'
 import AnmeldeAnsicht from '@/komponenten/AnmeldeAnsicht.vue'
 import QueueAnsicht from '@/komponenten/QueueAnsicht.vue'
 import AuftragDetail from '@/komponenten/AuftragDetail.vue'
+import AuftragAnlegen from '@/komponenten/AuftragAnlegen.vue'
 
 const sitzung = useSitzungStore()
 const auftraege = useAuftraegeStore()
+
+const anlegenOffen = ref(false)
+
+// Detail und Formular sind nie gleichzeitig offen. Öffnet die Queue ein
+// Detail, schließt das Formular; umgekehrt schließt das Formular das Detail.
+watch(
+  () => auftraege.detailNummer,
+  (nummer) => {
+    if (nummer !== null) anlegenOffen.value = false
+  },
+)
+
+// Nach dem Abmelden beginnt die nächste Sitzung ohne offenes Formular.
+watch(
+  () => sitzung.istAngemeldet,
+  (angemeldet) => {
+    if (!angemeldet) anlegenOffen.value = false
+  },
+)
+
+function formularUmschalten(): void {
+  anlegenOffen.value = !anlegenOffen.value
+  if (anlegenOffen.value) auftraege.detailSchliessen()
+}
 
 async function abmelden(): Promise<void> {
   await sitzung.abmelden()
@@ -31,14 +57,25 @@ async function abmelden(): Promise<void> {
           Angemeldet als
           <strong>{{ sitzung.benutzer?.benutzername }}</strong>
         </p>
-        <button
-          type="button"
-          class="abmelden"
-          :disabled="sitzung.laden"
-          @click="abmelden"
-        >
-          Abmelden
-        </button>
+        <div class="konto-aktionen">
+          <button
+            type="button"
+            class="kopf-knopf"
+            aria-controls="anlegen-panel"
+            :aria-expanded="anlegenOffen"
+            @click="formularUmschalten"
+          >
+            Auftrag anlegen
+          </button>
+          <button
+            type="button"
+            class="abmelden"
+            :disabled="sitzung.laden"
+            @click="abmelden"
+          >
+            Abmelden
+          </button>
+        </div>
       </div>
     </header>
 
@@ -46,8 +83,13 @@ async function abmelden(): Promise<void> {
       <AnmeldeAnsicht v-if="!sitzung.istAngemeldet" />
       <template v-else>
         <QueueAnsicht class="queue-bereich" />
+        <AuftragAnlegen
+          v-if="anlegenOffen"
+          class="anlegen-bereich"
+          @schliessen="anlegenOffen = false"
+        />
         <AuftragDetail
-          v-if="auftraege.detailNummer !== null"
+          v-else-if="auftraege.detailNummer !== null"
           class="detail-bereich"
         />
       </template>
@@ -86,8 +128,15 @@ async function abmelden(): Promise<void> {
 
 .konto {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--abstand-mittel);
+}
+
+.konto-aktionen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--abstand-klein);
 }
 
 .konto-text {
@@ -113,13 +162,15 @@ async function abmelden(): Promise<void> {
   min-width: 0;
 }
 
-.detail-bereich {
+.detail-bereich,
+.anlegen-bereich {
   flex: 1 1 26rem;
   min-width: 0;
   max-width: 34rem;
 }
 
-.abmelden {
+.abmelden,
+.kopf-knopf {
   padding: var(--abstand-klein) var(--abstand-mittel);
   border: 1px solid var(--farbe-rahmen);
   border-radius: var(--radius-klein);
@@ -129,13 +180,21 @@ async function abmelden(): Promise<void> {
   cursor: pointer;
 }
 
+.kopf-knopf {
+  border-color: var(--farbe-akzent);
+  background: var(--farbe-akzent);
+  color: var(--farbe-flaeche);
+  font-weight: 600;
+}
+
 @media (max-width: 960px) {
   .inhalt {
     flex-direction: column;
     align-items: stretch;
   }
 
-  .detail-bereich {
+  .detail-bereich,
+  .anlegen-bereich {
     max-width: none;
   }
 }

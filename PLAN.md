@@ -36,7 +36,7 @@ Kästchen abgehakt sind.
 - [x] 8. **Anmelde-Ansicht** – Anmelden und Registrieren umschaltbar, Feldfehler aus der API am Feld. Dazu der Button **„Demo-Zugang verwenden“**: trägt die Zugangsdaten des Testkontos ein und meldet direkt an.
 - [x] 9. **Queue-Ansicht** – Tabelle mit Filterleiste, Suche, Sortierung, Lade-/Leer-/Fehlerzustand.
 - [x] 10. **Detail-Ansicht** – Panel mit Kopfdaten, Ereignisverlauf und Statuswechsel inkl. Kommentar.
-- [ ] 11. **Auftrag anlegen** – Formular mit Validierung, Feldfehler aus der API am Feld.
+- [x] 11. **Auftrag anlegen** – Formular mit Validierung, Feldfehler aus der API am Feld.
 - [ ] 12. **Tests und CI** – Vitest für Store und Komponenten, GitHub Actions für beide Seiten, Branch-Schutz dokumentiert.
 - [ ] 13. **Doku** – README mit Start in fünf Befehlen, Testzugang, Grenzen und getroffenen Entscheidungen.
 

@@ -50,6 +50,12 @@ export const useAuftraegeStore = defineStore('auftraege', () => {
   const fehler = ref('')
   const feldFehler = ref<Record<string, string>>({})
 
+  // Das Anlegen-Formular hat eigene Zustände, damit seine Fehler nicht im
+  // Fehlerbanner der Queue erscheinen und der Submit nicht die Liste sperrt.
+  const anlegenLaedt = ref(false)
+  const anlegenFehler = ref('')
+  const anlegenFeldFehler = ref<Record<string, string>>({})
+
   // Das Detail hat eigene Zustände, damit ein Fehler beim Statuswechsel nicht
   // im Fehlerbanner der Liste landet.
   const detailLaedt = ref(false)
@@ -132,21 +138,32 @@ export const useAuftraegeStore = defineStore('auftraege', () => {
     wechselt.value = false
   }
 
-  /** Legt einen Auftrag an. Liefert den neuen Auftrag oder `null` bei Fehlern. */
+  /** Verwirft Meldungen des Anlegen-Formulars, etwa beim Öffnen oder Schließen. */
+  function anlegenZuruecksetzen(): void {
+    anlegenFehler.value = ''
+    anlegenFeldFehler.value = {}
+  }
+
+  /**
+   * Legt einen Auftrag an. Liefert den neuen Auftrag oder `null` bei Fehlern.
+   * Fehler landen in den Anlegen-Zuständen, nicht im Fehlerbanner der Queue.
+   */
   async function anlegen(daten: NeuerAuftrag): Promise<AuftragDetail | null> {
-    laedt.value = true
-    fehler.value = ''
-    feldFehler.value = {}
+    anlegenLaedt.value = true
+    anlegenFehler.value = ''
+    anlegenFeldFehler.value = {}
     try {
       const auftrag = await api.legeAuftragAn(daten)
-      ausgewaehlt.value = auftrag
+      // Liste und Kennzahlen zeigen den neuen Auftrag, ohne das Detail zu öffnen.
       await Promise.all([laden(), kennzahlenLaden()])
       return auftrag
     } catch (e: unknown) {
-      uebernehmen(e)
+      const anzeige = fehleranzeige(e)
+      anlegenFehler.value = anzeige.meldung
+      anlegenFeldFehler.value = anzeige.felder
       return null
     } finally {
-      laedt.value = false
+      anlegenLaedt.value = false
     }
   }
 
@@ -210,6 +227,9 @@ export const useAuftraegeStore = defineStore('auftraege', () => {
     laedt.value = false
     fehler.value = ''
     feldFehler.value = {}
+    anlegenLaedt.value = false
+    anlegenFehler.value = ''
+    anlegenFeldFehler.value = {}
     detailLaedt.value = false
     detailFehler.value = ''
     detailFeldFehler.value = {}
@@ -229,6 +249,9 @@ export const useAuftraegeStore = defineStore('auftraege', () => {
     laedt,
     fehler,
     feldFehler,
+    anlegenLaedt,
+    anlegenFehler,
+    anlegenFeldFehler,
     detailLaedt,
     detailFehler,
     detailFeldFehler,
@@ -239,6 +262,7 @@ export const useAuftraegeStore = defineStore('auftraege', () => {
     detailLaden,
     detailSchliessen,
     anlegen,
+    anlegenZuruecksetzen,
     statusWechseln,
     kennzahlenLaden,
     laboreLaden,

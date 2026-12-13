@@ -130,6 +130,63 @@ describe('App', () => {
     expect(wrapper.text()).toContain('Keine Aufträge für diese Filter.')
   })
 
+  it('öffnet das Anlegen-Formular aus dem Kopfbereich und schließt es wieder', async () => {
+    const sitzung = useSitzungStore()
+    sitzung.token = 'test-token'
+    sitzung.benutzer = { id: 1, benutzername: 'demo' }
+
+    const wrapper = montieren()
+    await flushPromises()
+
+    const knopf = wrapper.get('button[aria-controls="anlegen-panel"]')
+    expect(knopf.text()).toBe('Auftrag anlegen')
+    expect(knopf.attributes('aria-expanded')).toBe('false')
+    expect(wrapper.find('#anlegen-panel').exists()).toBe(false)
+
+    await knopf.trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('#anlegen-panel').exists()).toBe(true)
+    expect(wrapper.get('button[aria-controls="anlegen-panel"]').attributes('aria-expanded')).toBe(
+      'true',
+    )
+
+    const abbrechen = wrapper.findAll('button').find((kandidat) => kandidat.text() === 'Abbrechen')
+    if (!abbrechen) throw new Error('Abbrechen-Knopf fehlt')
+    await abbrechen.trigger('click')
+
+    expect(wrapper.find('#anlegen-panel').exists()).toBe(false)
+  })
+
+  it('zeigt nie Formular und Detail gleichzeitig', async () => {
+    const sitzung = useSitzungStore()
+    sitzung.token = 'test-token'
+    sitzung.benutzer = { id: 1, benutzername: 'demo' }
+
+    const auftraege = useAuftraegeStore()
+    auftraege.detailNummer = 'A-2026-0001'
+    auftraege.ausgewaehlt = macheDetail()
+
+    const wrapper = montieren()
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Kopfdaten')
+
+    await wrapper.get('button[aria-controls="anlegen-panel"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('#anlegen-panel').exists()).toBe(true)
+    expect(wrapper.text()).not.toContain('Kopfdaten')
+
+    // Öffnet die Queue ein Detail, weicht das Formular.
+    auftraege.detailNummer = 'A-2026-0001'
+    auftraege.ausgewaehlt = macheDetail()
+    await flushPromises()
+
+    expect(wrapper.find('#anlegen-panel').exists()).toBe(false)
+    expect(wrapper.text()).toContain('Kopfdaten')
+  })
+
   it('meldet ab und zeigt wieder die Anmelde-Ansicht', async () => {
     vi.mocked(authApi.abmelden).mockResolvedValue(undefined)
     const sitzung = useSitzungStore()
