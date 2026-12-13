@@ -22,5 +22,18 @@ services:
       timeout: 3s
       retries: 10
 
+  adminer:
+    image: adminer:latest
+    container_name: laborqueue-adminer
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ADMINER_DEFAULT_SERVER: db
+      ADMINER_DESIGN: nette
+    ports:
+      - "${ADMINER_PORT:-8080}:8080"
+    restart: unless-stopped
+
 volumes:
   db-data:
