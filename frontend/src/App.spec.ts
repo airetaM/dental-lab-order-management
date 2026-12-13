@@ -4,6 +4,8 @@ import { createPinia, setActivePinia, type Pinia } from 'pinia'
 import App from './App.vue'
 import { useSitzungStore } from './stores/sitzung'
 import * as authApi from './api/auth'
+import * as auftraegeApi from './api/auftraege'
+import * as laboreApi from './api/labore'
 
 vi.mock('@/api/auth', () => ({
   anmelden: vi.fn(),
@@ -12,12 +14,35 @@ vi.mock('@/api/auth', () => ({
   ladeIch: vi.fn(),
 }))
 
+vi.mock('@/api/auftraege', () => ({
+  ladeAuftraege: vi.fn(),
+  ladeAuftrag: vi.fn(),
+  legeAuftragAn: vi.fn(),
+  wechsleStatus: vi.fn(),
+}))
+
+vi.mock('@/api/labore', () => ({
+  ladeLabore: vi.fn(),
+}))
+
 describe('App', () => {
   let pinia: Pinia
 
   beforeEach(() => {
     localStorage.clear()
     vi.clearAllMocks()
+    vi.mocked(auftraegeApi.ladeAuftraege).mockResolvedValue({
+      count: 0,
+      next: null,
+      previous: null,
+      results: [],
+    })
+    vi.mocked(laboreApi.ladeLabore).mockResolvedValue({
+      count: 0,
+      next: null,
+      previous: null,
+      results: [],
+    })
     pinia = createPinia()
     setActivePinia(pinia)
   })
@@ -35,15 +60,17 @@ describe('App', () => {
     expect(wrapper.get('.umschalter button').attributes('aria-pressed')).toBe('true')
   })
 
-  it('zeigt mit Sitzung den angemeldeten Zustand statt des Formulars', () => {
+  it('zeigt mit Sitzung die Queue statt des Formulars', async () => {
     const sitzung = useSitzungStore()
     sitzung.token = 'test-token'
     sitzung.benutzer = { id: 1, benutzername: 'demo' }
 
     const wrapper = montieren()
+    await flushPromises()
 
     expect(wrapper.text()).toContain('Angemeldet als')
     expect(wrapper.text()).toContain('demo')
+    expect(wrapper.text()).toContain('Keine Aufträge für diese Filter.')
     expect(wrapper.find('#anmelde-benutzername').exists()).toBe(false)
   })
 

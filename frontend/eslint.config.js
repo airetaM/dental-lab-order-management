@@ -9,6 +9,11 @@ export default tseslint.config(
   {
     files: ['**/*.vue'],
     languageOptions: { parserOptions: { parser: tseslint.parser } },
+    rules: {
+      // TypeScript prüft undefinierte Bezeichner; `no-undef` kennt die
+      // DOM-Globals (window, Event, HTMLInputElement …) nicht.
+      'no-undef': 'off',
+    },
   },
   { ignores: ['dist/**', 'coverage/**'] },
 )

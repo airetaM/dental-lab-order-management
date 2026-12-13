@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useSitzungStore } from '@/stores/sitzung'
 import AnmeldeAnsicht from '@/komponenten/AnmeldeAnsicht.vue'
+import QueueAnsicht from '@/komponenten/QueueAnsicht.vue'
 
 const sitzung = useSitzungStore()
 
@@ -12,29 +13,20 @@ async function abmelden(): Promise<void> {
 <template>
   <div class="app">
     <header class="kopf">
-      <h1>Labor-Queue</h1>
-      <p class="untertitel">
-        Auftragsverwaltung für Dentallabore
-      </p>
-    </header>
-
-    <main class="inhalt">
-      <AnmeldeAnsicht v-if="!sitzung.istAngemeldet" />
-
-      <section
-        v-else
-        class="angemeldet"
-        aria-labelledby="angemeldet-titel"
-      >
-        <h2 id="angemeldet-titel">
-          Angemeldet
-        </h2>
-        <p>
-          Angemeldet als
-          <strong>{{ sitzung.benutzer?.benutzername }}</strong>.
+      <div class="kopf-titel">
+        <h1>Labor-Queue</h1>
+        <p class="untertitel">
+          Auftragsverwaltung für Dentallabore
         </p>
-        <p class="hinweis">
-          Die Queue-Ansicht folgt im nächsten Schritt.
+      </div>
+
+      <div
+        v-if="sitzung.istAngemeldet"
+        class="konto"
+      >
+        <p class="konto-text">
+          Angemeldet als
+          <strong>{{ sitzung.benutzer?.benutzername }}</strong>
         </p>
         <button
           type="button"
@@ -44,7 +36,12 @@ async function abmelden(): Promise<void> {
         >
           Abmelden
         </button>
-      </section>
+      </div>
+    </header>
+
+    <main class="inhalt">
+      <AnmeldeAnsicht v-if="!sitzung.istAngemeldet" />
+      <QueueAnsicht v-else />
     </main>
   </div>
 </template>
@@ -57,8 +54,13 @@ async function abmelden(): Promise<void> {
 }
 
 .kopf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--abstand-mittel);
   width: 100%;
-  max-width: 60rem;
+  max-width: 72rem;
   margin: 0 auto;
   padding: var(--abstand-gross) var(--abstand-gross) var(--abstand-mittel);
 }
@@ -73,42 +75,30 @@ async function abmelden(): Promise<void> {
   color: var(--farbe-text-gedaempft);
 }
 
+.konto {
+  display: flex;
+  align-items: center;
+  gap: var(--abstand-mittel);
+}
+
+.konto-text {
+  margin: 0;
+  color: var(--farbe-text-gedaempft);
+  font-size: 0.875rem;
+}
+
 .inhalt {
   display: flex;
   flex: 1;
   align-items: flex-start;
   justify-content: center;
   width: 100%;
-  max-width: 60rem;
+  max-width: 72rem;
   margin: 0 auto;
   padding: var(--abstand-mittel) var(--abstand-gross) var(--abstand-gross);
 }
 
-.angemeldet {
-  width: 100%;
-  max-width: 26rem;
-  padding: var(--abstand-gross);
-  background: var(--farbe-flaeche);
-  border: 1px solid var(--farbe-rahmen);
-  border-radius: var(--radius-mittel);
-}
-
-.angemeldet h2 {
-  margin: 0 0 var(--abstand-klein);
-  font-size: 1.25rem;
-}
-
-.angemeldet p {
-  margin: 0 0 var(--abstand-klein);
-}
-
-.hinweis {
-  color: var(--farbe-text-gedaempft);
-  font-size: 0.875rem;
-}
-
 .abmelden {
-  margin-top: var(--abstand-mittel);
   padding: var(--abstand-klein) var(--abstand-mittel);
   border: 1px solid var(--farbe-rahmen);
   border-radius: var(--radius-klein);
