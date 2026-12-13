@@ -271,11 +271,19 @@ def _auftraege_anlegen(labore: dict[str, Labor]) -> list[Auftrag]:
 
 
 def _konto_anlegen():
-    """Legt das Testkonto idempotent an und setzt das Passwort auf den Sollwert."""
+    """Legt das Testkonto idempotent an und setzt Passwort und Admin-Rechte.
+
+    ``is_staff`` ist die Bedingung für den Login unter ``/admin/`` (siehe
+    ``AdminSite.has_permission``), ``is_superuser`` hebt darin alle
+    Rechteprüfungen auf. Beide Flags gehören fest zum Demo-Konto, damit die
+    Admin-Sicht ohne ``createsuperuser`` erreichbar ist.
+    """
     Benutzer = get_user_model()
     benutzer, angelegt = Benutzer.objects.get_or_create(username=DEMO_BENUTZER)
     benutzer.set_password(DEMO_PASSWORT)
-    benutzer.save(update_fields=["password"])
+    benutzer.is_staff = True
+    benutzer.is_superuser = True
+    benutzer.save(update_fields=["password", "is_staff", "is_superuser"])
     Token.objects.get_or_create(user=benutzer)
     return benutzer, angelegt
 
@@ -345,4 +353,6 @@ class Command(BaseCommand):
         self._konto_ausgeben()
 
     def _konto_ausgeben(self):
-        self.stdout.write(f"Testkonto: {DEMO_BENUTZER} / {DEMO_PASSWORT} (Token vorhanden)")
+        self.stdout.write(
+            f"Testkonto: {DEMO_BENUTZER} / {DEMO_PASSWORT} (Token vorhanden, Zugang zu /admin/)"
+        )

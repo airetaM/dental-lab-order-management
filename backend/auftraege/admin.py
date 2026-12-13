@@ -24,7 +24,7 @@ class StatusEreignisInline(admin.TabularInline):
     readonly_fields = ("von_status", "nach_status", "kommentar", "erstellt_am")
 
     def has_add_permission(self, request, obj=None):
-        return False
+        return True
 
 
 @admin.register(Auftrag)
@@ -50,10 +50,10 @@ class AuftragAdmin(admin.ModelAdmin):
     inlines = [StatusEreignisInline]
 
     def has_add_permission(self, request):
-        return False
+        return True
 
     def has_delete_permission(self, request, obj=None):
-        return False
+        return True
 
 
 @admin.register(StatusEreignis)
@@ -64,10 +64,10 @@ class StatusEreignisAdmin(admin.ModelAdmin):
     readonly_fields = ("auftrag", "von_status", "nach_status", "kommentar", "erstellt_am")
 
     def has_add_permission(self, request):
-        return False
+        return True
 
     def has_change_permission(self, request, obj=None):
-        return False
+        return True
 
     def has_delete_permission(self, request, obj=None):
-        return False
+        return True

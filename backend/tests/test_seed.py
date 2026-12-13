@@ -35,6 +35,15 @@ def test_seed_legt_labore_auftraege_und_testkonto_an():
     assert Token.objects.filter(user=benutzer).count() == 1
 
 
+def test_testkonto_darf_in_den_admin_bereich():
+    seed()
+
+    benutzer = Benutzer.objects.get(username="demo")
+    assert benutzer.is_active
+    assert benutzer.is_staff
+    assert benutzer.is_superuser
+
+
 def test_zweiter_lauf_doppelt_nichts():
     seed()
     labore = Labor.objects.count()
