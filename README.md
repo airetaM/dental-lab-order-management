@@ -56,8 +56,8 @@ Schritte 4 und 5 jeweils in einem eigenen Terminal.
    cd frontend && npm install && npm run dev
    ```
 
-Backend: `http://localhost:8000`, Frontend: `http://localhost:5173`.
-Das Frontend nutzt `http://localhost:8000/api` als Vorgabe; abweichend lässt sich
+Backend: `http://127.0.0.1:8000`, Frontend: `http://localhost:5173`.
+Das Frontend nutzt `http://127.0.0.1:8000/api` als Vorgabe; abweichend lässt sich
 `frontend/.env` nach dem Muster von `frontend/.env.example` anlegen.
 
 `seed_demo` ist idempotent. Für frische Demo-Daten im Ordner `backend`:
@@ -128,7 +128,8 @@ Datenbank, dann Backend und Frontend parallel.
 `Cmd+Shift+B` startet `Frontend: Build`. `Backend: Server` und
 `Frontend: Dev-Server` laufen im Hintergrund; beenden lassen sie sich über das
 Papierkorb-Symbol im Terminal-Panel. Die Backend-Tasks rufen den Interpreter
-über `.venv/bin/` auf, eine Aktivierung ist also nicht nötig.
+direkt aus `.venv` auf (Unix: `.venv/bin/`, Windows: `.venv/Scripts/`), eine
+Aktivierung ist also nicht nötig.
 
 ### Debuggen (`Run and Debug`, `F5`)
 

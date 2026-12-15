@@ -4,8 +4,8 @@
     {
       "id": "pythonExe",
       "type": "promptString",
-      "description": "Python-Interpreter für backend/.venv (3.12 oder neuer)",
-      "default": "python3.13"
+      "description": "Python-Interpreter für backend/.venv (3.12 oder neuer; z. B. python, py -3.12, python3.13)",
+      "default": "python"
     }
   ],
   "tasks": [
@@ -13,6 +13,9 @@
       "label": "Backend: einrichten",
       "type": "shell",
       "command": "${input:pythonExe} -m venv .venv && .venv/bin/pip install -r requirements-dev.txt",
+      "windows": {
+        "command": "${input:pythonExe} -m venv .venv && .venv\\Scripts\\python.exe -m pip install -r requirements-dev.txt"
+      },
       "options": { "cwd": "${workspaceFolder}/backend" },
       "problemMatcher": []
     },
@@ -20,6 +23,9 @@
       "label": "Backend: migrieren",
       "type": "shell",
       "command": "${workspaceFolder}/backend/.venv/bin/python manage.py migrate",
+      "windows": {
+        "command": "${workspaceFolder}/backend/.venv/Scripts/python.exe manage.py migrate"
+      },
       "options": { "cwd": "${workspaceFolder}/backend" },
       "problemMatcher": []
     },
@@ -27,6 +33,9 @@
       "label": "Backend: Demo-Daten anlegen",
       "type": "shell",
       "command": "${workspaceFolder}/backend/.venv/bin/python manage.py seed_demo",
+      "windows": {
+        "command": "${workspaceFolder}/backend/.venv/Scripts/python.exe manage.py seed_demo"
+      },
       "options": { "cwd": "${workspaceFolder}/backend" },
       "problemMatcher": []
     },
@@ -60,6 +69,9 @@
       "label": "Backend: Server",
       "type": "shell",
       "command": "${workspaceFolder}/backend/.venv/bin/python manage.py runserver",
+      "windows": {
+        "command": "${workspaceFolder}/backend/.venv/Scripts/python.exe manage.py runserver"
+      },
       "options": { "cwd": "${workspaceFolder}/backend" },
       "isBackground": true,
       "problemMatcher": {
@@ -74,6 +86,9 @@
       "label": "Backend: Server mit Debug-Port",
       "type": "shell",
       "command": "${workspaceFolder}/backend/.venv/bin/python -m debugpy --listen 5678 --wait-for-client manage.py runserver --noreload",
+      "windows": {
+        "command": "${workspaceFolder}/backend/.venv/Scripts/python.exe -m debugpy --listen 5678 --wait-for-client manage.py runserver --noreload"
+      },
       "options": { "cwd": "${workspaceFolder}/backend" },
       "problemMatcher": []
     },
@@ -81,6 +96,9 @@
       "label": "Backend: Tests",
       "type": "shell",
       "command": "${workspaceFolder}/backend/.venv/bin/python -m pytest -q",
+      "windows": {
+        "command": "${workspaceFolder}/backend/.venv/Scripts/python.exe -m pytest -q"
+      },
       "options": { "cwd": "${workspaceFolder}/backend" },
       "problemMatcher": []
     },
@@ -88,6 +106,9 @@
       "label": "Backend: Lint",
       "type": "shell",
       "command": "${workspaceFolder}/backend/.venv/bin/python -m ruff check .",
+      "windows": {
+        "command": "${workspaceFolder}/backend/.venv/Scripts/python.exe -m ruff check ."
+      },
       "options": { "cwd": "${workspaceFolder}/backend" },
       "problemMatcher": []
     },
@@ -95,6 +116,9 @@
       "label": "Backend: Format prüfen",
       "type": "shell",
       "command": "${workspaceFolder}/backend/.venv/bin/python -m ruff format --check .",
+      "windows": {
+        "command": "${workspaceFolder}/backend/.venv/Scripts/python.exe -m ruff format --check ."
+      },
       "options": { "cwd": "${workspaceFolder}/backend" },
       "problemMatcher": []
     },

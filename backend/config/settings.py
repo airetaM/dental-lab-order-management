@@ -65,7 +65,7 @@ ASGI_APPLICATION = "config.asgi.application"
 DATABASES = {
     "default": dj_database_url.parse(
         os.environ.get(
-            "DATABASE_URL", "postgres://laborqueue:laborqueue@localhost:5432/laborqueue"
+            "DATABASE_URL", "postgres://laborqueue:laborqueue@127.0.0.1:5432/laborqueue"
         ),
         conn_max_age=60,
     )

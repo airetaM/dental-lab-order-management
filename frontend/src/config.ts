@@ -5,7 +5,7 @@
  * base URL fallback.
  */
 
-const FALLBACK_API_BASE = 'http://localhost:8000/api'
+const FALLBACK_API_BASE = 'http://127.0.0.1:8000/api'
 
 /** Base URL of all API calls, from `VITE_API_BASE_URL` with a local fallback. */
 export const apiBaseUrl: string = import.meta.env.VITE_API_BASE_URL ?? FALLBACK_API_BASE
