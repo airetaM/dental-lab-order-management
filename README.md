@@ -1,4 +1,4 @@
-# Labor-Queue
+# Dental Lab Order Management
 
 Kleine Demo-App, die den Weg eines Laborauftrags durch eine Fertigungsqueue zeigt:
 anmelden, Queue filtern, Auftrag öffnen, Status wechseln, Auftrag anlegen.

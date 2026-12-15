@@ -43,7 +43,7 @@ async function logout(): Promise<void> {
   <div class="app">
     <header class="header">
       <div class="header-title">
-        <h1>Labor-Queue</h1>
+        <h1>Dental Lab Order Management</h1>
         <p class="subtitle">
           Auftragsverwaltung für Dentallabore
         </p>

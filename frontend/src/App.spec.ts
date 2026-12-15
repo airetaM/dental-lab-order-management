@@ -84,7 +84,7 @@ describe('App', () => {
   it('shows the login view without a session', () => {
     const wrapper = mountView()
 
-    expect(wrapper.text()).toContain('Labor-Queue')
+    expect(wrapper.text()).toContain('Dental Lab Order Management')
     expect(wrapper.text()).toContain('Demo-Zugang verwenden')
     expect(wrapper.find('#login-username').exists()).toBe(true)
     expect(wrapper.get('.toggle button').attributes('aria-pressed')).toBe('true')
